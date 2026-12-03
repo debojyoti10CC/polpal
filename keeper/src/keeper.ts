@@ -1,0 +1,293 @@
+/**
+ * PolyLend keeper.
+ *
+ * Every tick:
+ *   1. For each listed market: read the pm-AMM pool price (spot), compute the
+ *      CoinGecko fair price for the market's question, push both on-chain.
+ *   2. Scan loans with debt, compute health with the program's own rules.
+ *   3. Liquidate unhealthy or expiring loans and sell the seized outcome tokens
+ *      back into the pm-AMM pool in the same transaction.
+ *
+ * Run: npm run keeper   (DRY_RUN=1 to log without sending)
+ */
+import fs from "fs";
+import path from "path";
+import { BN } from "@anchor-lang/core";
+import type { MarketAccount } from "@pm-amm/sdk";
+import { PublicKey, TransactionInstruction } from "@solana/web3.js";
+import { cfg, loadKeypair, loadRegistry, MarketMeta } from "./config";
+import { getSigma, getUsdPrice } from "./coingecko";
+import { fairPrice, toMicro } from "./fair-price";
+import { fetchMarkets, marketState, minOutput, quoteSwap } from "./pm-amm-helpers";
+import {
+  Ctx,
+  big,
+  fmtPct,
+  fmtUsdc,
+  makeCtx,
+  paramsView,
+  poolPda,
+  sendIxs,
+  swapAtaIxs,
+  tokenBalance,
+} from "./polylend";
+import { SIDE_YES, liquidationPlan, loanHealth } from "./risk";
+
+const log = (...a: unknown[]) => console.log(new Date().toISOString().slice(11, 19), ...a);
+
+interface FairQuote {
+  fair: bigint;
+  spot: number;
+  sigma: number;
+  evidence: { source: string; endpoint: string; fetchedAt: string }[];
+}
+
+/** CoinGecko fair YES price (6 decimals) for a registered market, with its inputs, or null. */
+async function computeFair(meta: MarketMeta | undefined, now: number): Promise<FairQuote | null> {
+  if (!meta) return null;
+  try {
+    const [px, sg] = await Promise.all([getUsdPrice(meta.coingeckoId), getSigma(meta.coingeckoId)]);
+    const p = fairPrice({ spot: px.price, strike: meta.strike, sigma: sg.sigma, secondsToExpiry: meta.endTs - now });
+    const ev = (e: { source: string; endpoint: string; fetchedAt: string }) => ({
+      source: e.source,
+      endpoint: e.endpoint,
+      fetchedAt: e.fetchedAt,
+    });
+    return { fair: BigInt(toMicro(p)), spot: px.price, sigma: sg.sigma, evidence: [ev(px.evidence), ev(sg.evidence)] };
+  } catch (e) {
+    log(`fair price failed for ${meta.coingeckoId}: ${(e as Error).message}`);
+    return null;
+  }
+}
+
+/**
+ * Public agent feed for the web app: every registered market with the CoinGecko
+ * inputs behind its fair price. Contains no secrets (the API key is a header,
+ * never part of the evidence).
+ */
+function writeAgentFeed(registry: Record<string, MarketMeta>, quotes: Map<string, FairQuote>) {
+  if (!cfg.agentFeedFile) return;
+  const markets: Record<string, unknown> = {};
+  for (const [k, meta] of Object.entries(registry)) {
+    const q = quotes.get(k);
+    markets[k] = {
+      question: meta.question,
+      coingeckoId: meta.coingeckoId,
+      strike: meta.strike,
+      endTs: meta.endTs,
+      sigma: q?.sigma ?? meta.sigma,
+      openingFairPrice: meta.openingFairPrice,
+      createdAt: meta.createdAt,
+      ...(q && { spot: q.spot, fair: Number(q.fair) / 1e6, evidence: q.evidence }),
+    };
+  }
+  try {
+    fs.mkdirSync(path.dirname(cfg.agentFeedFile), { recursive: true });
+    fs.writeFileSync(cfg.agentFeedFile, JSON.stringify({ updatedAt: Math.floor(Date.now() / 1000), markets }, null, 2));
+  } catch (e) {
+    log(`agent feed write failed: ${(e as Error).message}`);
+  }
+}
+
+async function tick(ctx: Ctx) {
+  const now = Math.floor(Date.now() / 1000);
+  const pool = poolPda();
+  const poolAcc = await ctx.program.account.pool.fetchNullable(pool);
+  if (!poolAcc) {
+    log("pool not initialised yet: run `npm run setup:pool`");
+    return;
+  }
+  const registry = loadRegistry();
+
+  const listed = await ctx.program.account.listedMarket.all();
+  if (listed.length === 0) {
+    log("no listed markets: run `npm run create:market`");
+    return;
+  }
+  const pmAccounts = await fetchMarkets(ctx.pm, listed.map((l) => l.account.pmMarket));
+  const pmByKey = new Map<string, MarketAccount>();
+  listed.forEach((l, i) => pmAccounts[i] && pmByKey.set(l.account.pmMarket.toBase58(), pmAccounts[i]!));
+
+  // ------------------------------------------------------- 1. push prices
+  // Prices we successfully pushed this tick, with the EMA the program will store.
+  const pushed = new Map<string, { yes: bigint; fair: bigint; ema: bigint }>();
+  const pending: { key: string; yes: bigint; fair: bigint; ema: bigint; ix: TransactionInstruction }[] = [];
+  const quotes = new Map<string, FairQuote>();
+  for (const l of listed) {
+    const pmKey = l.account.pmMarket.toBase58();
+    const pm = pmByKey.get(pmKey);
+    if (!pm || pm.resolved) continue;
+    const state = marketState(pm, now);
+    if (state.expired) continue;
+
+    const spot = BigInt(toMicro(state.price));
+    const quote = await computeFair(registry[pmKey], now);
+    if (quote) quotes.set(pmKey, quote);
+    const fair = quote?.fair ?? spot; // unregistered market: no guard
+    const alpha = BigInt(paramsView(l.account.params).emaAlphaBps);
+    const oldEma = big(l.account.yesEma);
+    const ema = big(l.account.priceTs) === 0n ? spot : (spot * alpha + oldEma * (10_000n - alpha)) / 10_000n;
+    log(`${registry[pmKey]?.question ?? pmKey.slice(0, 8)}  pool ${fmtPct(spot)}  fair ${fmtPct(fair)}`);
+
+    pending.push({
+      key: l.publicKey.toBase58(),
+      yes: spot,
+      fair,
+      ema,
+      ix: await ctx.program.methods
+        .pushPrice(new BN(spot.toString()), new BN(fair.toString()))
+        .accountsStrict({ oracle: ctx.payer.publicKey, pool, listedMarket: l.publicKey })
+        .instruction(),
+    });
+  }
+  // Up to 6 price pushes per transaction. Only successful pushes count as fresh.
+  for (let i = 0; i < pending.length; i += 6) {
+    const batch = pending.slice(i, i + 6);
+    try {
+      if (!cfg.dryRun) await sendIxs(ctx, batch.map((b) => b.ix), 200_000);
+      for (const b of batch) pushed.set(b.key, b);
+    } catch (e) {
+      log(`push_price failed: ${(e as Error).message}`);
+    }
+  }
+
+  writeAgentFeed(registry, quotes);
+
+  // --------------------------------------------------- 2. scan loans
+  const loans = (await ctx.program.account.loan.all()).filter((l) => big(l.account.debtShares) > 0n);
+  const listedByKey = new Map(listed.map((l) => [l.publicKey.toBase58(), l]));
+  const index = big(poolAcc.borrowIndex);
+
+  for (const loan of loans) {
+    const l = listedByKey.get(loan.account.listedMarket.toBase58());
+    if (!l) continue;
+    const pm = pmByKey.get(l.account.pmMarket.toBase58());
+    if (!pm) continue;
+    const fresh = pushed.get(l.publicKey.toBase58());
+    const params = paramsView(l.account.params);
+    const prices = {
+      yesPrice: fresh?.yes ?? big(l.account.yesPrice),
+      yesEma: fresh?.ema ?? big(l.account.yesEma),
+      fairPrice: fresh?.fair ?? big(l.account.fairPrice),
+    };
+    const h = loanHealth({
+      collateral: big(loan.account.collateral),
+      debtShares: big(loan.account.debtShares),
+      borrowIndex: index,
+      side: loan.account.side,
+      prices,
+      pm: { resolved: pm.resolved, winningSide: pm.winningSide },
+      params,
+      endTs: Number(l.account.endTs.toString()),
+      now,
+    });
+    const tag = `loan ${loan.publicKey.toBase58().slice(0, 8)}`;
+    if (!h.liquidatable) {
+      log(`${tag} debt ${fmtUsdc(h.debt)} health ${h.health.toFixed(2)}`);
+      continue;
+    }
+    log(`${tag} LIQUIDATABLE debt ${fmtUsdc(h.debt)} health ${h.health.toFixed(2)}${h.forced ? " (forced close)" : ""}`);
+    try {
+      await liquidate(ctx, loan, l, pm, h, params);
+    } catch (e) {
+      log(`${tag} liquidation failed: ${(e as Error).message}`);
+    }
+  }
+}
+
+async function liquidate(
+  ctx: Ctx,
+  loan: Awaited<ReturnType<Ctx["program"]["account"]["loan"]["all"]>>[number],
+  l: Awaited<ReturnType<Ctx["program"]["account"]["listedMarket"]["all"]>>[number],
+  pm: MarketAccount,
+  h: ReturnType<typeof loanHealth>,
+  params: ReturnType<typeof paramsView>,
+) {
+  const me = ctx.payer.publicKey;
+  const collateral = big(loan.account.collateral);
+  let { repay, seize } = liquidationPlan(h, collateral, params);
+
+  // Cap the repay at what the keeper holds; recompute the seize for that amount.
+  const usdc = await tokenBalance(ctx, cfg.usdcMint, me);
+  if (usdc === 0n) throw new Error("keeper has no USDC to repay with");
+  if (repay > usdc) {
+    repay = usdc;
+    seize = liquidationPlan({ ...h, debt: repay, forced: true }, collateral, params).seize;
+  }
+
+  const side = loan.account.side;
+  const pmMarket = l.account.pmMarket;
+  const outcomeMint = side === SIDE_YES ? pm.yesMint : pm.noMint;
+  const collateralVault = side === SIDE_YES ? l.account.yesVault : l.account.noVault;
+  const pool = poolPda();
+  const poolAcc = await ctx.program.account.pool.fetch(pool);
+
+  const ixs: TransactionInstruction[] = [...swapAtaIxs(me, pmMarket, ctx.pm, pm.authority)];
+  ixs.push(
+    await ctx.program.methods
+      .liquidate(new BN(repay.toString()), new BN(((seize * 999n) / 1000n).toString()))
+      .accountsStrict({
+        liquidator: me,
+        pool,
+        vault: poolAcc.vault,
+        listedMarket: l.publicKey,
+        pmMarket,
+        loan: loan.publicKey,
+        collateralVault,
+        liquidatorUsdc: ataOf(cfg.usdcMint, me),
+        liquidatorToken: ataOf(outcomeMint, me),
+        tokenProgram: TOKEN_PROGRAM_ID,
+      })
+      .instruction(),
+  );
+
+  // Sell the seized tokens on pm-AMM in the same transaction, if the market still trades.
+  const state = marketState(pm);
+  let note = "holding seized tokens (market resolved or expired)";
+  if (!state.resolved && !state.expired && seize > 0n) {
+    const direction = side === SIDE_YES ? "yesToUsdc" : "noToUsdc";
+    const quote = quoteSwap(pm, direction, Number(seize));
+    if (quote.out >= Number(repay) * 0.98) {
+      ixs.push(
+        await ctx.pm.ix.swap({
+          signer: me,
+          market: pmMarket,
+          direction,
+          amountIn: new BN(seize.toString()),
+          minOutput: new BN(minOutput(quote, 300).toString()),
+          creatorAuthority: pm.authority,
+          collateralMint: cfg.usdcMint,
+        }),
+      );
+      note = `sold ${fmtUsdc(seize)} tokens for ~${fmtUsdc(BigInt(quote.out))} USDC`;
+    } else {
+      note = `swap would return ${fmtUsdc(BigInt(quote.out))} < repaid ${fmtUsdc(repay)}: holding tokens`;
+    }
+  }
+
+  if (cfg.dryRun) {
+    log(`[dry-run] liquidate repay ${fmtUsdc(repay)} seize ${fmtUsdc(seize)}; ${note}`);
+    return;
+  }
+  const sig = await sendIxs(ctx, ixs, 1_400_000);
+  log(`liquidated: repaid ${fmtUsdc(repay)} USDC, seized ${fmtUsdc(seize)}; ${note}; tx ${sig}`);
+}
+
+import { TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from "@solana/spl-token";
+const ataOf = (mint: PublicKey, owner: PublicKey) => getAssociatedTokenAddressSync(mint, owner);
+
+async function main() {
+  const payer = loadKeypair(cfg.keeperKeypairPath);
+  const ctx = makeCtx(payer);
+  log(`keeper ${payer.publicKey.toBase58()} on ${cfg.rpcUrl.replace(/api-key=[^&]+/, "api-key=***")}${cfg.dryRun ? " (dry run)" : ""}`);
+  for (;;) {
+    try {
+      await tick(ctx);
+    } catch (e) {
+      log(`tick failed: ${(e as Error).message}`);
+    }
+    await new Promise((r) => setTimeout(r, cfg.intervalSecs * 1000));
+  }
+}
+
+if (require.main === module) main();

@@ -1,0 +1,80 @@
+# PolyLend + Market Agent
+
+Borrow USDC against prediction-market positions on Solana. Markets are created, priced and resolved by an agent that uses CoinGecko data.
+
+- **PolyLend** is an Anchor program. It is a USDC lending pool that accepts pm-AMM YES/NO outcome tokens as collateral, with Aave-style liquidation.
+- **Market Agent** (keeper) creates CoinGecko-priced markets on pm-AMM. It pushes the pool price and the fair value on-chain, and liquidates unhealthy loans atomically with a pm-AMM sell.
+- **Web app** (`app/`) supports trading, borrowing, repaying, lending, portfolio, activity and the agent feed. It follows the Kimia design tokens in `docs/DESIGN.md`.
+
+See `docs/PRD.md` for the full design.
+
+## Live on devnet
+
+| What | Address |
+|---|---|
+| PolyLend program | `5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj` |
+| USDC pool | `Akpwy6e4Vz8Z2f5AV1BhnkczbKAiYe5o32jusHiMyV5D` |
+| pm-AMM program | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` |
+| mUSDC mint | `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ` |
+| First market (SOL > $71.23, 4 Dec 04:05 UTC) | pm-AMM `GRqzwYJzJVv871dmY8x8E1zQY3Wv214m3SWeh7vqay9Q` |
+
+The full loop has been verified on devnet: borrow, then a price crash, then a keeper liquidation that sells the seized tokens in the same transaction.
+
+## How collateral is valued
+
+- YES collateral price = min(pool spot, EMA, CoinGecko fair value).
+- NO collateral price = 1 − max(the same three prices).
+- Fair value = Φ((ln(S/K) − σ²T/2)/(σ√T)). S is the CoinGecko spot price and σ is the 30-day annualized volatility.
+- New borrows and collateral withdrawals pause when the pool price and the fair value differ by more than `max_divergence_bps`. Such a gap is the signature of pool manipulation.
+- The max LTV ramps down to zero before expiry. Every loan can be closed inside the final close buffer.
+
+## Run it
+
+### Prerequisites
+
+- Node 20+.
+- For building the program: WSL Ubuntu with Rust, Agave CLI ≥ 4.x and Anchor 1.0. Run `scripts/wsl-setup.sh`, then `scripts/wsl-agave.sh v4.4.2`.
+
+### Keeper / agent (`keeper/`)
+
+```bash
+cd keeper
+cp .env.example .env               # set COINGECKO_API_KEY (never commit it)
+npm install
+npm run keeper                     # price pushes + liquidations every 20 s, writes app/public/agent-feed.json
+npm run create:market -- --coin solana --hours 24   # agent v0: create + list a market
+npm run status                     # pool, markets, loans
+npm run demo:borrow -- --market <pmMarket> --buy 50 # scripted borrower
+npm run demo:crash  -- --market <pmMarket> --usdc 200 [--pump]
+npx tsx src/scripts/send-sol.ts --to <addr> --sol 0.3   # move devnet SOL from the keeper wallet
+npm test
+```
+
+The keeper wallet (`keeper/keeper-wallet.json`) is the pool admin and the oracle. It is devnet only and git-ignored.
+
+### Web app (`app/`)
+
+```bash
+cd app
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # static build in app/dist
+```
+
+- **Connect a wallet:** Phantom, Solflare or Backpack set to devnet, or a burner wallet stored in the browser.
+- **Get test funds:** the wallet menu claims 1,000 mUSDC from the pm-AMM faucet and requests devnet SOL.
+- **RPC:** the public devnet RPC rate-limits hard. Set `VITE_RPC_URL` in `app/.env` to a Helius devnet URL. Use a domain-restricted key, because `VITE_*` values ship to the browser.
+- **CoinGecko key:** stays server-side in `keeper/.env`. The app only reads on-chain prices and the keeper's public feed, which contains no secrets.
+
+### Program (`programs/polylend/`)
+
+```bash
+wsl -d Ubuntu-24.04 -- bash scripts/wsl-build.sh test   # unit tests + SBPF v3 build, copies IDL to keeper
+wsl -d Ubuntu-24.04 -- bash scripts/wsl-deploy.sh       # deploy/upgrade to devnet (deployer ~/.config/solana/polylend-devnet.json)
+```
+
+Devnet runs Agave 4.x and rejects SBPF v0–v2 deploys from current toolchains. The build therefore targets SBPF v3 with platform-tools v1.57. The build copies the IDL into both `keeper/src/idl/` and `app/src/lib/idl/`.
+
+## Attribution
+
+Price data is provided by [CoinGecko](https://www.coingecko.com/en/api). Markets run on [pm-AMM](https://pm-amm-devnet.vercel.app) (Paradigm's dynamic pm-AMM on Solana).

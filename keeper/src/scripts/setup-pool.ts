@@ -1,0 +1,63 @@
+/**
+ * Create the PolyLend USDC pool (admin = ADMIN_KEYPAIR, oracle = KEEPER_KEYPAIR)
+ * and seed it with lender liquidity.
+ *
+ *   npm run setup:pool -- --deposit 500
+ */
+import { BN } from "@anchor-lang/core";
+import { SystemProgram } from "@solana/web3.js";
+import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
+import { cfg, loadKeypair } from "../config";
+import { ata, fmtUsdc, lenderPda, makeCtx, poolPda, vaultPda } from "../polylend";
+import { DEFAULT_RATES, args, ensureFunds } from "./common";
+
+async function main() {
+  const a = args();
+  const admin = loadKeypair(cfg.adminKeypairPath);
+  const oracle = loadKeypair(cfg.keeperKeypairPath).publicKey;
+  const ctx = makeCtx(admin);
+  await ensureFunds(ctx, admin.publicKey, 100);
+
+  const pool = poolPda();
+  const vault = vaultPda(pool);
+  if (!(await ctx.program.account.pool.fetchNullable(pool))) {
+    const sig = await ctx.program.methods
+      .initPool(oracle, DEFAULT_RATES)
+      .accountsStrict({
+        admin: admin.publicKey,
+        usdcMint: cfg.usdcMint,
+        pool,
+        vault,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .rpc();
+    console.log(`pool created ${pool.toBase58()}  tx ${sig}`);
+  } else {
+    console.log(`pool exists ${pool.toBase58()}`);
+  }
+
+  const deposit = Number(a.deposit ?? 500);
+  if (deposit > 0) {
+    const sig = await ctx.program.methods
+      .deposit(new BN(Math.floor(deposit * 1e6)))
+      .accountsStrict({
+        lender: admin.publicKey,
+        pool,
+        vault,
+        lenderPosition: lenderPda(pool, admin.publicKey),
+        userUsdc: ata(cfg.usdcMint, admin.publicKey),
+        tokenProgram: TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .rpc();
+    console.log(`deposited ${deposit} mUSDC  tx ${sig}`);
+  }
+  const p = await ctx.program.account.pool.fetch(pool);
+  console.log(`pool cash ${fmtUsdc(BigInt(p.cash.toString()))} mUSDC, oracle ${p.oracle.toBase58()}`);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

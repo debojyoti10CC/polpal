@@ -1,0 +1,79 @@
+/*
+ * Design tokens from docs/DESIGN.md (Kimia system). Components must use these
+ * semantic tokens, never raw values.
+ *
+ * Extension tokens (marked EXT) add status colours the base palette lacks:
+ * YES/NO outcomes, loan health and errors. Each one was picked for >= 4.5:1
+ * contrast on color.surface.base and color.surface.muted (WCAG 2.2 AA, text).
+ */
+:root {
+  /* font */
+  --font-family-primary: Poppins, "Poppins Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-md: 13px;
+  --font-size-lg: 14px;
+  --font-size-xl: 15px;
+  --font-size-2xl: 16px;
+  --font-size-3xl: 20px;
+  --font-size-base: 16px;
+  --font-weight-base: 400;
+  --font-weight-medium: 500;
+  --font-weight-strong: 600;
+  --font-line-height-base: 24px;
+
+  /* color */
+  --color-text-primary: #f4f4f5;
+  --color-text-secondary: #8b8b93;
+  --color-text-tertiary: oklab(0.967428 0.000417888 -0.00125271 / 0.8);
+  --color-text-inverse: oklab(0.967428 0.000417888 -0.00125271 / 0.9);
+  --color-surface-base: #000000;
+  --color-surface-muted: #101013;
+  --color-surface-raised: #1f1f24;
+  --color-surface-strong: oklab(0.241417 0.00256452 -0.00909808 / 0.6);
+  --color-border-strong: #2a2a30;
+
+  /* EXT: status colours */
+  --color-status-yes: #4ade80;
+  --color-status-no: #f87171;
+  --color-status-warning: #fbbf24;
+  --color-status-info: #93c5fd;
+  --color-status-yes-surface: rgba(74, 222, 128, 0.12);
+  --color-status-no-surface: rgba(248, 113, 113, 0.12);
+  --color-status-warning-surface: rgba(251, 191, 36, 0.12);
+  /* EXT: focus ring (3:1+ against every surface) */
+  --color-focus-ring: #f4f4f5;
+
+  /* space */
+  --space-1: 6px;
+  --space-2: 8px;
+  --space-3: 10px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 20px;
+  --space-7: 24px;
+  --space-8: 32px;
+
+  /* radius */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 26843500px; /* pill */
+
+  /* shadow */
+  --shadow-1: rgba(0, 0, 0, 0.55) 0px 2px 4px 0px inset, rgba(255, 255, 255, 0.08) 0px -1px 0px 0px inset,
+    rgba(255, 255, 255, 0.06) 0px 1px 0px 0px;
+  --shadow-2: rgba(255, 255, 255, 0.45) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.22) 0px -2px 4px 0px inset,
+    rgba(0, 0, 0, 0.45) 0px 3px 0px 0px, rgba(0, 0, 0, 0.4) 0px 6px 12px 0px;
+
+  /* motion */
+  --motion-duration-instant: 120ms;
+  --motion-duration-fast: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-instant: 0ms;
+    --motion-duration-fast: 0ms;
+  }
+}

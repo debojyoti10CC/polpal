@@ -1,0 +1,19 @@
+[toolchain]
+anchor_version = "1.0.0"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+polylend = "5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj"
+
+[programs.devnet]
+polylend = "5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/polylend-devnet.json"
+
+[scripts]
+test = "npx tsx keeper/src/smoke.ts"

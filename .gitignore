@@ -1,0 +1,12 @@
+target/
+node_modules/
+.anchor/
+.env
+*.env
+!.env.example
+*-wallet.json
+*-keypair.json
+keeper/markets.json
+app/dist/
+app/public/agent-feed.json
+*.log

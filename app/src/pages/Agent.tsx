@@ -1,0 +1,129 @@
+import { Empty, Skeleton } from "../components/ui";
+import { useData } from "../lib/data";
+import { ago, dateTime, pct, pctNum } from "../lib/format";
+
+const STEPS = [
+  ["Scout", "Reads CoinGecko prices and 30-day history for liquid assets."],
+  ["Design", "Picks a strike so the opening fair price is near 50%, using annualized volatility."],
+  ["Create", "Opens a pm-AMM market seeded at the fair price, then lists it on PolyLend with risk limits."],
+  ["Monitor", "Every ~20 s pushes the pool price and CoinGecko fair value on-chain and liquidates unhealthy loans."],
+  ["Resolve", "Settles from the first CoinGecko data point at or after expiry, with the evidence hash in a memo."],
+] as const;
+
+export function AgentPage() {
+  const { agent, markets, loading } = useData();
+  const now = Math.floor(Date.now() / 1000);
+  const byPm = new Map(markets.map((m) => [m.pmMarket.toBase58(), m]));
+  const entries = agent ? Object.entries(agent.markets) : [];
+
+  return (
+    <>
+      <div className="page-head">
+        <h1>Market agent</h1>
+        <p>
+          An autonomous agent creates, prices and resolves crypto price markets from CoinGecko data. Its fair value is also
+          the oracle guard that protects PolyLend lenders from pool manipulation.
+        </p>
+      </div>
+
+      <section className="card" aria-labelledby="loop-h" style={{ marginBottom: "var(--space-7)" }}>
+        <h3 id="loop-h" style={{ marginBottom: "var(--space-4)" }}>
+          Agent loop
+        </h3>
+        <ol className="grid grid-4" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+          {STEPS.map(([t, d], i) => (
+            <li key={t} className="stack" style={{ gap: 4 }}>
+              <span className="small">
+                <span className="muted num">{i + 1}.</span> <strong>{t}</strong>
+              </span>
+              <span className="xs muted">{d}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <div className="spread" style={{ marginBottom: "var(--space-4)" }}>
+        <h2>Markets it runs</h2>
+        {agent && (
+          <span className={`badge ${now - agent.updatedAt < 120 ? "yes" : "warn"}`}>
+            {now - agent.updatedAt < 120 ? "Agent online" : "Agent idle"} · last tick {ago(now - agent.updatedAt)}
+          </span>
+        )}
+      </div>
+
+      {!agent ? (
+        loading ? (
+          <Skeleton h={200} />
+        ) : (
+          <Empty title="Agent feed unavailable">
+            <span className="small">Start the keeper to publish the feed: npm run keeper (in keeper/).</span>
+          </Empty>
+        )
+      ) : entries.length === 0 ? (
+        <Empty title="No markets yet" />
+      ) : (
+        <div className="grid grid-2">
+          {entries.map(([pmKey, e]) => {
+            const m = byPm.get(pmKey);
+            return (
+              <article key={pmKey} className="card stack" aria-label={e.question}>
+                <h2 className="break">
+                  {m ? <a href={`#/market/${pmKey}`}>{m.name || e.question}</a> : e.question}
+                </h2>
+                <dl className="kv">
+                  <dt>CoinGecko asset</dt>
+                  <dd>{e.coingeckoId}</dd>
+                  <dt>Strike</dt>
+                  <dd>${e.strike.toLocaleString("en-US")}</dd>
+                  {e.spot !== undefined && (
+                    <>
+                      <dt>Spot (CoinGecko)</dt>
+                      <dd>${e.spot.toLocaleString("en-US", { maximumFractionDigits: 4 })}</dd>
+                    </>
+                  )}
+                  <dt>Volatility (30d, annualized)</dt>
+                  <dd>{pctNum(e.sigma, 0)}</dd>
+                  {e.fair !== undefined && (
+                    <>
+                      <dt>Fair YES now</dt>
+                      <dd>{pctNum(e.fair)}</dd>
+                    </>
+                  )}
+                  {m && (
+                    <>
+                      <dt>Pool YES now</dt>
+                      <dd>{pctNum(m.state.price)}</dd>
+                      <dt>On-chain fair (last push)</dt>
+                      <dd>{m.fairPrice > 0n ? pct(m.fairPrice) : "—"}</dd>
+                    </>
+                  )}
+                  <dt>Expiry</dt>
+                  <dd>{dateTime(e.endTs)}</dd>
+                </dl>
+                {e.evidence && (
+                  <details>
+                    <summary className="small">CoinGecko evidence</summary>
+                    <ul className="list xs mono" style={{ marginTop: "var(--space-2)" }}>
+                      {e.evidence.map((ev, i) => (
+                        <li key={i} className="break">
+                          GET {ev.endpoint} · {new Date(ev.fetchedAt).toLocaleTimeString()}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+      <p className="xs muted" style={{ marginTop: "var(--space-6)" }}>
+        Price data provided by{" "}
+        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+          CoinGecko
+        </a>
+        .
+      </p>
+    </>
+  );
+}
