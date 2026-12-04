@@ -86,8 +86,10 @@ export interface AgentFeed {
       fair?: number;
       openingFairPrice?: number;
       evidence?: { source: string; endpoint: string; fetchedAt: string }[];
+      resolution?: { side: "yes" | "no"; priceUsd?: number; pointTs?: number; hash?: string; sig?: string; external?: boolean };
     }
   >;
+  events?: { ts: number; kind: string; text: string; market?: string; sig?: string }[];
 }
 
 const nowSecs = () => Math.floor(Date.now() / 1000);

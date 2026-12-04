@@ -16,6 +16,7 @@ import { BN } from "@anchor-lang/core";
 import type { MarketAccount } from "@pm-amm/sdk";
 import { PublicKey, TransactionInstruction } from "@solana/web3.js";
 import { cfg, loadKeypair, loadRegistry, MarketMeta } from "./config";
+import { agentEvents, resolveDue, scout, writeOffs } from "./agent";
 import { getSigma, getUsdPrice } from "./coingecko";
 import { fairPrice, toMicro } from "./fair-price";
 import { fetchMarkets, marketState, minOutput, quoteSwap } from "./pm-amm-helpers";
@@ -78,12 +79,14 @@ function writeAgentFeed(registry: Record<string, MarketMeta>, quotes: Map<string
       sigma: q?.sigma ?? meta.sigma,
       openingFairPrice: meta.openingFairPrice,
       createdAt: meta.createdAt,
+      marketId: meta.marketId,
+      ...(meta.resolution && { resolution: meta.resolution }),
       ...(q && { spot: q.spot, fair: Number(q.fair) / 1e6, evidence: q.evidence }),
     };
   }
   try {
     fs.mkdirSync(path.dirname(cfg.agentFeedFile), { recursive: true });
-    fs.writeFileSync(cfg.agentFeedFile, JSON.stringify({ updatedAt: Math.floor(Date.now() / 1000), markets }, null, 2));
+    fs.writeFileSync(cfg.agentFeedFile, JSON.stringify({ updatedAt: Math.floor(Date.now() / 1000), markets, events: agentEvents() }, null, 2));
   } catch (e) {
     log(`agent feed write failed: ${(e as Error).message}`);
   }
@@ -163,6 +166,7 @@ async function tick(ctx: Ctx) {
     if (!l) continue;
     const pm = pmByKey.get(l.account.pmMarket.toBase58());
     if (!pm) continue;
+    if (pm.resolved && pm.winningSide !== loan.account.side) continue; // worthless collateral: agent writes it off
     const fresh = pushed.get(l.publicKey.toBase58());
     const params = paramsView(l.account.params);
     const prices = {
@@ -285,6 +289,18 @@ async function main() {
       await tick(ctx);
     } catch (e) {
       log(`tick failed: ${(e as Error).message}`);
+    }
+    // Agent duties: settle expired markets, clear lost-side debt, keep markets open.
+    for (const [name, step] of [
+      ["resolve", resolveDue],
+      ["write-off", writeOffs],
+      ["scout", scout],
+    ] as const) {
+      try {
+        await step(ctx, log);
+      } catch (e) {
+        log(`agent ${name} failed: ${(e as Error).message}`);
+      }
     }
     await new Promise((r) => setTimeout(r, cfg.intervalSecs * 1000));
   }

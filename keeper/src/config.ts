@@ -18,6 +18,15 @@ export const cfg = {
   /** Registry of markets we created: pm-AMM market -> question metadata. */
   marketsFile: path.resolve(__dirname, "..", "markets.json"),
   faucetUrl: "https://pm-amm-devnet.vercel.app/api/faucet",
+  /** Resolution evidence JSON files (hash of each is in the resolve memo). */
+  evidenceDir: path.resolve(__dirname, "..", "evidence"),
+  /** Agent scout: candidate assets "coingeckoId:SYMBOL,...", markets kept open, cadence, sizing. */
+  agentCoins: process.env.AGENT_COINS || "solana:SOL,bitcoin:BTC,ethereum:ETH,jupiter-exchange-solana:JUP,bonk:BONK",
+  agentTargetLive: Number(process.env.AGENT_TARGET_LIVE ?? 3),
+  agentScoutSecs: Number(process.env.AGENT_SCOUT_SECS || 600),
+  agentHours: Number(process.env.AGENT_HOURS || 24),
+  agentLiquidity: Number(process.env.AGENT_LIQUIDITY || 200),
+  agentCeiling: Number(process.env.AGENT_CEILING || 300),
   /** Public JSON feed for the web app ("" disables). */
   agentFeedFile:
     process.env.AGENT_FEED_FILE === undefined
@@ -48,6 +57,16 @@ export interface MarketMeta {
   createdAt: number;
   openingFairPrice: number;
   sigma: number;
+  /** Set by the agent when it settles the market (or sees it settled elsewhere). */
+  resolution?: {
+    side: "yes" | "no";
+    priceUsd?: number;
+    pointTs?: number;
+    /** SHA-256 of the evidence JSON (keeper/evidence/<market>.json), also in the memo. */
+    hash?: string;
+    sig?: string;
+    external?: boolean;
+  };
 }
 
 export function loadRegistry(): Record<string, MarketMeta> {

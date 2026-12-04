@@ -1,4 +1,5 @@
 import { Empty, Skeleton } from "../components/ui";
+import { explorerTx } from "../lib/config";
 import { useData } from "../lib/data";
 import { ago, dateTime, pct, pctNum } from "../lib/format";
 
@@ -100,7 +101,29 @@ export function AgentPage() {
                   <dt>Expiry</dt>
                   <dd>{dateTime(e.endTs)}</dd>
                 </dl>
-                {e.evidence && (
+                {e.resolution && (
+                  <div className="notice">
+                    <strong className={e.resolution.side === "yes" ? "yes" : "no"}>Resolved {e.resolution.side.toUpperCase()}</strong>
+                    {e.resolution.priceUsd !== undefined && (
+                      <>
+                        {" "}
+                        · CoinGecko ${e.resolution.priceUsd.toLocaleString("en-US", { maximumFractionDigits: 4 })} at{" "}
+                        {e.resolution.pointTs ? dateTime(e.resolution.pointTs) : "expiry"}
+                      </>
+                    )}
+                    {e.resolution.hash && (
+                      <div className="xs mono break muted" style={{ marginTop: 4 }}>
+                        evidence sha256 {e.resolution.hash}
+                      </div>
+                    )}
+                    {e.resolution.sig && e.resolution.sig !== "dry-run" && (
+                      <a className="xs" href={explorerTx(e.resolution.sig)} target="_blank" rel="noreferrer">
+                        Resolution transaction (memo holds the hash)
+                      </a>
+                    )}
+                  </div>
+                )}
+                {e.evidence && !e.resolution && (
                   <details>
                     <summary className="small">CoinGecko evidence</summary>
                     <ul className="list xs mono" style={{ marginTop: "var(--space-2)" }}>
@@ -116,6 +139,29 @@ export function AgentPage() {
             );
           })}
         </div>
+      )}
+      {agent?.events && agent.events.length > 0 && (
+        <section aria-labelledby="log-h" className="stack" style={{ marginTop: "var(--space-7)" }}>
+          <h2 id="log-h">Agent log</h2>
+          <ul className="list card">
+            {[...agent.events].reverse().map((ev, i) => (
+              <li key={i} className="spread">
+                <span className={`small break ${ev.kind === "error" || ev.kind === "resolve-delayed" ? "warn" : ev.kind === "resolved" ? "yes" : ""}`}>
+                  {ev.text}
+                </span>
+                {ev.sig && ev.sig !== "dry-run" ? (
+                  <a className="xs muted" href={explorerTx(ev.sig)} target="_blank" rel="noreferrer" style={{ whiteSpace: "nowrap" }}>
+                    {ago(now - ev.ts)}
+                  </a>
+                ) : (
+                  <span className="xs muted" style={{ whiteSpace: "nowrap" }}>
+                    {ago(now - ev.ts)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <p className="xs muted" style={{ marginTop: "var(--space-6)" }}>
         Price data provided by{" "}

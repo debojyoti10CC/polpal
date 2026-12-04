@@ -28,6 +28,24 @@ The full loop has been verified on devnet: borrow, then a price crash, then a ke
 - New borrows and collateral withdrawals pause when the pool price and the fair value differ by more than `max_divergence_bps`. Such a gap is the signature of pool manipulation.
 - The max LTV ramps down to zero before expiry. Every loan can be closed inside the final close buffer.
 
+## Market Agent
+
+`npm run keeper` runs the agent loop alongside price pushes and liquidations:
+
+- **Scout** keeps `AGENT_TARGET_LIVE` markets open (default 3). It runs every `AGENT_SCOUT_SECS` (default 600).
+  - It picks the first asset in `AGENT_COINS` that has no live market. The default list is SOL, BTC, ETH, JUP and BONK.
+  - It sets the strike so the opening fair price is about 50%.
+  - It creates the pm-AMM market with `AGENT_LIQUIDITY` mUSDC (default 200), for `AGENT_HOURS` (default 24), and lists it on PolyLend.
+  - Set `AGENT_TARGET_LIVE=0` to disable.
+- **Resolve** settles each expired market.
+  - The first CoinGecko `/coins/{id}/market_chart/range` point at or after `end_ts` decides the outcome: YES if price > strike.
+  - The evidence JSON goes to `keeper/evidence/<market>.json`.
+  - Its SHA-256 is written in a Memo instruction in the same transaction as pm-AMM `resolve_market`. Anyone can re-fetch the data, hash it and check the result.
+  - If no data point arrives within 30 minutes of expiry, resolution is delayed and logged.
+- **Write-off** clears debt on loans whose collateral side lost (`write_off_bad_debt`).
+
+The web app's Agent page shows each market's pricing inputs, its resolution with the evidence hash and transaction, and the agent log.
+
 ## Run it
 
 ### Prerequisites
