@@ -61,11 +61,13 @@ export async function getPriceHistory(coinId: string, days = 30) {
 }
 
 /** USD prices in [from, to] (unix seconds). Used for resolution. */
-export async function getPriceRange(coinId: string, from: number, to: number) {
+/** Prices in [from, to]. `interval: "5m"` (paid plans) keeps 5-minute granularity for past ranges, which default to hourly. */
+export async function getPriceRange(coinId: string, from: number, to: number, interval?: "5m" | "hourly") {
   const { data, evidence } = await get<{ prices: [number, number][] }>(`/coins/${coinId}/market_chart/range`, {
     vs_currency: "usd",
     from: String(from),
     to: String(to),
+    ...(interval && { interval }),
   });
   return { prices: data.prices, evidence };
 }

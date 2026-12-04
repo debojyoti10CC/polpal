@@ -55,7 +55,8 @@ export async function resolveDue(ctx: Ctx, log: (...a: unknown[]) => void) {
         continue;
       }
       const to = Math.min(now, meta.endTs + RESOLVE_WINDOW_SECS);
-      const { prices, evidence } = await getPriceRange(meta.coingeckoId, meta.endTs - 60, to + 60);
+      const range = (iv?: "5m") => getPriceRange(meta.coingeckoId, meta.endTs - 60, to + 60, iv);
+      const { prices, evidence } = await range("5m").catch(() => range());
       const point = prices.find(([ms]) => ms >= meta.endTs * 1000 && ms <= (meta.endTs + RESOLVE_WINDOW_SECS) * 1000);
       if (!point) {
         if (now > meta.endTs + RESOLVE_WINDOW_SECS) {
