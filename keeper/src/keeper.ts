@@ -17,6 +17,7 @@ import type { MarketAccount } from "@pm-amm/sdk";
 import { PublicKey, TransactionInstruction } from "@solana/web3.js";
 import { cfg, loadKeypair, loadRegistry, MarketMeta } from "./config";
 import { agentEvents, resolveDue, scout, writeOffs } from "./agent";
+import { startServer } from "./server";
 import { getSigma, getUsdPrice } from "./coingecko";
 import { fairPrice, toMicro } from "./fair-price";
 import { fetchMarkets, marketState, minOutput, quoteSwap } from "./pm-amm-helpers";
@@ -284,9 +285,12 @@ async function main() {
   const payer = loadKeypair(cfg.keeperKeypairPath);
   const ctx = makeCtx(payer);
   log(`keeper ${payer.publicKey.toBase58()} on ${cfg.rpcUrl.replace(/api-key=[^&]+/, "api-key=***")}${cfg.dryRun ? " (dry run)" : ""}`);
+  let lastTick = Math.floor(Date.now() / 1000);
+  startServer(() => lastTick);
   for (;;) {
     try {
       await tick(ctx);
+      lastTick = Math.floor(Date.now() / 1000);
     } catch (e) {
       log(`tick failed: ${(e as Error).message}`);
     }

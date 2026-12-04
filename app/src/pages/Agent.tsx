@@ -1,5 +1,9 @@
 import { Empty, Skeleton } from "../components/ui";
-import { explorerTx } from "../lib/config";
+import { config, explorerTx } from "../lib/config";
+
+/** Evidence JSON is served next to the feed when the keeper is hosted. */
+const evidenceUrl = (pm: string) =>
+  /^https?:/.test(config.agentFeedUrl) ? config.agentFeedUrl.replace(/agent-feed\.json$/, `evidence/${pm}.json`) : null;
 import { useData } from "../lib/data";
 import { ago, dateTime, pct, pctNum } from "../lib/format";
 
@@ -114,6 +118,13 @@ export function AgentPage() {
                     {e.resolution.hash && (
                       <div className="xs mono break muted" style={{ marginTop: 4 }}>
                         evidence sha256 {e.resolution.hash}
+                      </div>
+                    )}
+                    {evidenceUrl(pmKey) && e.resolution.hash && (
+                      <div>
+                        <a className="xs" href={evidenceUrl(pmKey)!} target="_blank" rel="noreferrer">
+                          Evidence JSON (hash it to check the memo)
+                        </a>
                       </div>
                     )}
                     {e.resolution.sig && e.resolution.sig !== "dry-run" && (

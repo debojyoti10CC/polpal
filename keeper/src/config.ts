@@ -4,6 +4,12 @@ import path from "path";
 import { Keypair, PublicKey } from "@solana/web3.js";
 import idl from "./idl/polylend.json";
 
+/**
+ * Where the agent keeps state (market registry, evidence, public feed).
+ * Hosted: set DATA_DIR to a persistent volume. Local default: this folder.
+ */
+const dataDir = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.resolve(__dirname, "..");
+
 export const cfg = {
   rpcUrl: process.env.RPC_URL || "https://api.devnet.solana.com",
   keeperKeypairPath: process.env.KEEPER_KEYPAIR || "./keeper-wallet.json",
@@ -16,10 +22,11 @@ export const cfg = {
   intervalSecs: Number(process.env.KEEPER_INTERVAL_SECS || 20),
   dryRun: process.env.DRY_RUN === "1",
   /** Registry of markets we created: pm-AMM market -> question metadata. */
-  marketsFile: path.resolve(__dirname, "..", "markets.json"),
+  dataDir,
+  marketsFile: path.join(dataDir, "markets.json"),
   faucetUrl: "https://pm-amm-devnet.vercel.app/api/faucet",
   /** Resolution evidence JSON files (hash of each is in the resolve memo). */
-  evidenceDir: path.resolve(__dirname, "..", "evidence"),
+  evidenceDir: path.join(dataDir, "evidence"),
   /** Agent scout: candidate assets "coingeckoId:SYMBOL,...", markets kept open, cadence, sizing. */
   agentCoins: process.env.AGENT_COINS || "solana:SOL,bitcoin:BTC,ethereum:ETH,jupiter-exchange-solana:JUP,bonk:BONK",
   agentTargetLive: Number(process.env.AGENT_TARGET_LIVE ?? 3),
@@ -29,13 +36,24 @@ export const cfg = {
   agentCeiling: Number(process.env.AGENT_CEILING || 300),
   /** Public JSON feed for the web app ("" disables). */
   agentFeedFile:
-    process.env.AGENT_FEED_FILE === undefined
-      ? path.resolve(__dirname, "..", "..", "app", "public", "agent-feed.json")
-      : process.env.AGENT_FEED_FILE,
+    process.env.AGENT_FEED_FILE ??
+    (process.env.DATA_DIR
+      ? path.join(dataDir, "agent-feed.json")
+      : path.resolve(__dirname, "..", "..", "app", "public", "agent-feed.json")),
+  /** Serve the feed + evidence over HTTP on this port (hosted mode). */
+  port: Number(process.env.PORT || 0),
 };
 
-/** Load a keypair file, creating a fresh devnet keypair if it does not exist. */
+/**
+ * Load a keypair. Hosted: KEEPER_SECRET_KEY holds the JSON byte array (a
+ * platform secret, never a file in the image). Local: read the file, creating
+ * a fresh devnet keypair if it does not exist.
+ */
 export function loadKeypair(file: string): Keypair {
+  const secret = process.env.KEEPER_SECRET_KEY;
+  if (secret && (file === cfg.keeperKeypairPath || file === cfg.adminKeypairPath)) {
+    return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(secret)));
+  }
   const p = path.resolve(file);
   if (fs.existsSync(p)) {
     return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(p, "utf8"))));
@@ -70,7 +88,13 @@ export interface MarketMeta {
 }
 
 export function loadRegistry(): Record<string, MarketMeta> {
-  if (!fs.existsSync(cfg.marketsFile)) return {};
+  if (!fs.existsSync(cfg.marketsFile)) {
+    // First boot on a fresh volume: seed from SEED_REGISTRY (public market metadata, not secret).
+    if (process.env.SEED_REGISTRY) {
+      fs.mkdirSync(path.dirname(cfg.marketsFile), { recursive: true });
+      fs.writeFileSync(cfg.marketsFile, process.env.SEED_REGISTRY);
+    } else return {};
+  }
   return JSON.parse(fs.readFileSync(cfg.marketsFile, "utf8"));
 }
 

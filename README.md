@@ -70,6 +70,36 @@ npm test
 
 The keeper wallet (`keeper/keeper-wallet.json`) is the pool admin and the oracle. It is devnet only and git-ignored.
 
+### Host the keeper (always on)
+
+The keeper is a single long-running process. Hosted mode is switched on by environment variables:
+
+| Variable | Purpose |
+|---|---|
+| `KEEPER_SECRET_KEY` | Keeper keypair as a JSON byte array, set as a platform **secret**. No key file is baked into the image. |
+| `COINGECKO_API_KEY`, `COINGECKO_PLAN=pro` | CoinGecko access, set as a secret. |
+| `RPC_URL` | Devnet RPC (Helius recommended), set as a secret. |
+| `DATA_DIR=/data` | Persistent volume for the market registry, evidence and feed. |
+| `SEED_REGISTRY` | Contents of `keeper/markets.json`. Used only on first boot of an empty volume. |
+| `PORT=8080` | Serves `/agent-feed.json`, `/evidence/<market>.json` and `/health` (503 when no tick in 5 min). |
+
+Fly.io, using `keeper/Dockerfile` and `keeper/fly.toml`:
+
+```bash
+cd keeper
+fly launch --no-deploy --copy-config --name <your-app-name>
+fly volumes create keeper_data --size 1 --region iad
+fly secrets set KEEPER_SECRET_KEY="$(cat keeper-wallet.json)" COINGECKO_API_KEY=... COINGECKO_PLAN=pro RPC_URL=... SEED_REGISTRY="$(cat markets.json)"
+fly deploy
+curl https://<your-app-name>.fly.dev/health
+```
+
+Any Docker host with a volume works the same way, for example Railway or a VPS: `docker run -v keeper_data:/data -e ... -p 8080:8080`.
+
+**Run one keeper only.** Stop the local keeper before the hosted one starts. Otherwise both instances scout and create duplicate markets.
+
+Then build the web app with `VITE_AGENT_FEED_URL=https://<your-app-name>.fly.dev/agent-feed.json`. The Agent page then also links each market's evidence JSON.
+
 ### Web app (`app/`)
 
 ```bash
