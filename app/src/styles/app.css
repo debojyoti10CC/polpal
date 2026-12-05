@@ -2003,54 +2003,6 @@ a.card:hover {
 }
 
 /* ======================================================== market detail */
-.market-switcher {
-  display: flex;
-  gap: var(--space-4);
-  margin-bottom: var(--space-8);
-  padding: var(--space-3);
-  overflow-x: auto;
-  scrollbar-width: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-panel-bottom);
-  box-shadow: var(--shadow-well);
-}
-.switch-all,
-.switch-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  flex: none;
-  padding: var(--space-3) var(--space-6);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-primary);
-  text-decoration: none;
-  transition: background var(--motion-duration-fast);
-}
-.switch-all {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-2xl);
-}
-.switch-item {
-  min-width: 200px;
-}
-.switch-item .coin {
-  width: 28px;
-  height: 28px;
-}
-.switch-item:hover,
-.switch-all:hover {
-  background: var(--color-surface-hover);
-}
-.switch-item[aria-current="page"] {
-  background: var(--color-chip-active);
-  box-shadow: var(--shadow-chip);
-}
-.switch-pct {
-  margin-left: auto;
-  font-size: var(--font-size-2xl);
-}
-
 .market-layout {
   grid-template-columns: minmax(0, 1fr) 400px;
   gap: var(--space-8);
@@ -2214,9 +2166,4 @@ a.card:hover {
 }
 .chart .marker.no text {
   fill: var(--color-status-no);
-}
-@media (max-width: 960px) {
-  .switch-item {
-    min-width: 170px;
-  }
 }

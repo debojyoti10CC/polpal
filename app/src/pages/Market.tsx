@@ -66,7 +66,6 @@ export function MarketPage({ id }: { id: string }) {
   const mine = new Set((user?.loans ?? []).map((l) => l.address.toBase58()));
   const myAlerts = (agent?.guardian ?? []).filter((a) => mine.has(a.loan));
   const ref: MarketRef = { pmMarket: m.pmMarket, listed: m.listed, pm: m.pm };
-  const switchable = markets.filter((x) => x.status !== "resolved" || x.pmMarket.equals(m.pmMarket));
   const markers: ChartMarker[] = loans
     .filter((l) => l.liqYesPrice !== null)
     .map((l) => ({ value: Number(l.liqYesPrice) / 1e6, label: `${sideName(l.side)} loan liquidation`, tone: "no" as const }));
@@ -81,24 +80,6 @@ export function MarketPage({ id }: { id: string }) {
 
   return (
     <>
-      <nav className="market-switcher" aria-label="Switch market">
-        <a href="#/markets" className="switch-all" aria-label="All markets">
-          ←
-        </a>
-        {switchable.map((x) => {
-          const k = x.pmMarket.toBase58();
-          return (
-            <a key={k} href={`#/market/${k}`} className="switch-item" aria-current={k === pmKey ? "page" : undefined}>
-              <Coin name={x.name} />
-              <span className="stack" style={{ gap: 0, minWidth: 0 }}>
-                <strong className="small truncate">{x.name.split(" ")[0]}</strong>
-                <span className="xs muted truncate">{timeLeft(x)}</span>
-              </span>
-              <span className={`num switch-pct ${x.state.price >= 0.5 ? "yes" : "no"}`}>{pctNum(x.state.price, 0)}</span>
-            </a>
-          );
-        })}
-      </nav>
       <header className="market-head">
         <Coin name={m.name} large />
         <div className="stack" style={{ gap: "var(--space-2)", flex: 1 }}>
