@@ -1325,22 +1325,61 @@ footer.foot a {
 .market-card .odds {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
+  gap: var(--space-4);
 }
+/* Outcome buttons: tinted glass with a coloured edge, a top highlight, and a
+   thin fill along the bottom showing the price (0-100¢). */
 .market-card .odd {
+  --tone: var(--color-status-yes);
+  --tone-rgb: 52, 211, 153;
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-xs);
-  font-weight: var(--font-weight-strong);
-  font-size: var(--font-size-md);
-}
-.market-card .odd.yes {
-  background: var(--color-status-yes-surface);
+  min-height: 44px;
+  padding: 0 var(--space-6);
+  overflow: hidden;
+  border: 1px solid rgba(var(--tone-rgb), 0.28);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, rgba(var(--tone-rgb), 0.16), rgba(var(--tone-rgb), 0.06));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+  color: var(--tone);
+  font-size: var(--font-size-lg);
+  transition:
+    border-color var(--motion-duration-fast) var(--ease),
+    background var(--motion-duration-fast) var(--ease),
+    transform var(--motion-duration-fast) var(--ease);
 }
 .market-card .odd.no {
-  background: var(--color-status-no-surface);
+  --tone: var(--color-status-no);
+  --tone-rgb: 251, 113, 133;
+}
+.market-card .odd::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: var(--p, 50%);
+  background: var(--tone);
+  opacity: 0.7;
+}
+.market-card .odd-label {
+  font-weight: var(--font-weight-strong);
+}
+.market-card .odd-price {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text-primary);
+}
+a.market-card:hover .odd {
+  border-color: rgba(var(--tone-rgb), 0.5);
+  background: linear-gradient(180deg, rgba(var(--tone-rgb), 0.24), rgba(var(--tone-rgb), 0.1));
+}
+a.market-card:active .odd {
+  transform: translateY(1px);
 }
 .market-card .meta {
   display: flex;

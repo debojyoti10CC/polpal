@@ -91,13 +91,13 @@ export function MarketCard({ m }: { m: MarketView }) {
         <GuardBadges m={m} />
       </div>
       <div className="odds">
-        <span className="odd yes">
-          <span>Yes</span>
-          <span className="num">{(spot * 100).toFixed(1)}¢</span>
+        <span className="odd yes" style={{ ["--p" as string]: `${spot * 100}%` }}>
+          <span className="odd-label">Buy Yes</span>
+          <span className="num odd-price">{(spot * 100).toFixed(1)}¢</span>
         </span>
-        <span className="odd no">
-          <span>No</span>
-          <span className="num">{((1 - spot) * 100).toFixed(1)}¢</span>
+        <span className="odd no" style={{ ["--p" as string]: `${(1 - spot) * 100}%` }}>
+          <span className="odd-label">Buy No</span>
+          <span className="num odd-price">{((1 - spot) * 100).toFixed(1)}¢</span>
         </span>
       </div>
       <div className="meta">
