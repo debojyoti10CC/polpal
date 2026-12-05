@@ -48,6 +48,7 @@ const COINS: Record<string, { bg: string; img?: string }> = {
   SOL: { bg: "linear-gradient(135deg,#9945ff,#14f195)", img: "https://coin-images.coingecko.com/coins/images/4128/large/solana.png" },
   BTC: { bg: "#f7931a", img: "https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png" },
   ETH: { bg: "#627eea", img: "https://coin-images.coingecko.com/coins/images/279/large/ethereum.png" },
+  ENA: { bg: "#2b2b2b", img: "https://coin-images.coingecko.com/coins/images/36530/large/ethena.png" },
   JUP: { bg: "linear-gradient(135deg,#c7f284,#00bef0)" },
   BONK: { bg: "#f8a32b" },
 };
@@ -61,7 +62,11 @@ export function Coin({ name, large }: { name: string; large?: boolean }) {
   const c = COINS[t];
   const [broken, setBroken] = useState(false);
   return (
-    <span className={`coin${large ? " lg" : ""}`} style={{ background: c?.bg ?? "var(--color-surface-strong)" }} aria-hidden="true">
+    <span
+      className={`coin${large ? " lg" : ""}${c?.img && !broken ? " has-img" : ""}`}
+      style={c?.img && !broken ? undefined : { background: c?.bg ?? "var(--color-surface-strong)" }}
+      aria-hidden="true"
+    >
       {c?.img && !broken ? <img src={c.img} alt="" loading="lazy" onError={() => setBroken(true)} /> : t.slice(0, 4)}
     </span>
   );
