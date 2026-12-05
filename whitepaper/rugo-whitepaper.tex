@@ -1,0 +1,498 @@
+% Rugo Markets whitepaper. Self-contained: all figures are TikZ / pgfplots.
+% Compile with pdfLaTeX (Overleaf default) or `tectonic rugo-whitepaper.tex`.
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------- packages
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.misc,fit,backgrounds,calc,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------- style
+\definecolor{ink}{HTML}{1B2430}
+\definecolor{ink2}{HTML}{55606E}
+\definecolor{accent}{HTML}{4F5BD5}
+\definecolor{yes}{HTML}{1F9D6B}
+\definecolor{no}{HTML}{C24B5A}
+\definecolor{amber}{HTML}{C8871A}
+\definecolor{violet}{HTML}{7B4FC9}
+\definecolor{paper}{HTML}{F4F6F8}
+
+\hypersetup{colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent}
+\captionsetup{font=small,labelfont={bf,color=ink},textfont={color=ink2}}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\thesubsection}{0.7em}{}
+\setlist{itemsep=2pt,topsep=4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink2}Rugo Markets: Agent-Run Credit for Prediction-Market Positions on Solana}
+\fancyhead[R]{\small\color{ink2}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\bps}{\,\mathrm{bps}}
+\newcommand{\fair}{p^{\mathrm{fair}}}
+\newcommand{\spot}{p^{\mathrm{pool}}}
+\newcommand{\ema}{p^{\mathrm{ema}}}
+
+\tikzset{
+  box/.style={draw=ink,rounded corners=3pt,fill=white,align=center,font=\small,inner sep=6pt,minimum height=1.0cm},
+  core/.style={box,fill=accent!10,draw=accent,thick},
+  actor/.style={box,fill=paper},
+  ext/.style={box,fill=violet!8,draw=violet},
+  cg/.style={box,fill=yes!8,draw=yes},
+  arr/.style={-{Stealth[length=2.4mm]},thick,color=ink},
+  darr/.style={arr,dashed},
+  lbl/.style={font=\scriptsize,color=ink2,fill=white,inner sep=1.5pt},
+  decision/.style={diamond,aspect=2.2,draw=ink,fill=amber!10,font=\small,align=center,inner sep=1pt},
+  proc/.style={rectangle,rounded corners=3pt,draw=ink,fill=white,font=\small,align=center,minimum width=4.6cm,minimum height=0.85cm},
+  term/.style={rounded rectangle,draw=accent,fill=accent!10,thick,font=\small\bfseries,minimum width=3.2cm,minimum height=0.8cm},
+}
+
+% ---------------------------------------------------------------- title
+\title{%
+  \vspace{-1.2cm}
+  {\color{accent}\rule{\linewidth}{1.2pt}}\\[0.6em]
+  {\Huge\bfseries\color{ink} Rugo Markets}\\[0.4em]
+  {\Large\color{ink} Agent-Run Credit for Prediction-Market Positions on Solana}\\[0.3em]
+  {\normalsize\color{ink2} Borrow USDC against YES/NO tokens, priced, guarded and settled by a CoinGecko-grounded agent}\\[0.2em]
+  {\color{accent}\rule{\linewidth}{1.2pt}}
+}
+\author{Debojyoti De Majumder}
+\date{\small December 2026 \textperiodcentered{} Draft v1.0 \textperiodcentered{} \href{https://github.com/debojyoti10CC/polpal}{github.com/debojyoti10CC/polpal}}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+\noindent
+A YES or NO token in a prediction market is a claim on one dollar that pays out only at resolution. Until then the capital is locked, and holders who want liquidity must sell and give up their view. We present \textbf{Rugo Markets}, a Solana lending protocol that accepts outcome tokens from pm-AMM prediction markets as collateral for USDC loans, and an autonomous \textbf{market agent} that runs the markets it lends against. Lending against a binary token is hard for three reasons. The pool price can be pushed by a single trade. The token's value jumps to zero or one at resolution. And the useful life of the collateral shrinks to nothing as expiry approaches. Rugo handles each one on-chain. Collateral is valued at the \emph{lowest} of the pool price, its moving average, and an independent fair value computed from CoinGecko data, so manipulation can lower a borrower's limit but never raise it. Borrowing pauses when the pool and the fair value diverge. Loan-to-value ramps to zero before expiry, and any loan still open near the end can be closed. The agent builds the markets that make this work. It screens long-tail Solana-ecosystem tokens through the CoinGecko API, sets a strike at even odds from measured volatility, opens and seeds a pm-AMM pool, assigns a risk tier, pushes fair prices on-chain every 20 seconds, warns borrowers before their liquidation price is reached, and resolves each market from CoinGecko data with a SHA-256 evidence hash in the settling transaction. Every one of these actions is written as a \emph{decision record}: the inputs, the source of each number, the rule that was applied, and the resulting transaction. The protocol and agent run on Solana devnet.
+\end{abstract}
+
+\vspace{0.4em}
+\noindent\fcolorbox{accent}{accent!6}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small
+\textbf{Contributions.}
+(1)~A \emph{one-sided oracle} for binary collateral: $\min(\spot,\ema,\fair)$ for YES and $1-\max(\cdot)$ for NO, where the CoinGecko fair value can only reduce collateral value.
+(2)~A \emph{divergence guard} that stops new risk when the pool price leaves a band around the fair value.
+(3)~\emph{Time-aware risk}: a linear LTV ramp, a borrow cutoff and a forced-close window tied to each market's expiry.
+(4)~An \emph{autonomous market agent} that screens, prices, tiers, guards and settles markets from CoinGecko data, with no human in the loop.
+(5)~\emph{Decision records}: every agent action is published with sourced inputs (CoinGecko endpoint and timestamp, on-chain account, or formula) and its transaction, so each number can be traced and checked.
+(6)~A \emph{borrower guardian} that converts each loan's liquidation point into a price of the underlying asset and warns before it is reached.
+}}
+
+\tableofcontents
+\newpage
+
+% ====================================================================
+\section{Introduction}
+Prediction markets turn beliefs into tokens. On a binary market, one YES token pays \$1 if the event happens and nothing otherwise, and one NO token pays the reverse. While a market is open, these tokens are idle capital. A trader who holds 1{,}000 YES tokens at 60\textcent{} has \$600 of exposure that cannot be used elsewhere until resolution.
+
+Lending against such tokens would free that capital, but three properties make them unusual collateral:
+
+\begin{itemize}
+  \item \textbf{Thin, manipulable prices.} Many prediction-market pools are small. One trade can move the pool price by tens of percentage points. A lender that trusts the pool price can be drained: push the price up, borrow at the inflated value, walk away.
+  \item \textbf{Jump to default at resolution.} At expiry the token is worth exactly \$1 or exactly \$0. No liquidation can run \emph{during} that jump, so any loan still open on the losing side becomes bad debt.
+  \item \textbf{Shrinking horizon.} As expiry approaches, the token's price becomes more sensitive to small moves in the underlying, and the time available to liquidate a loan safely goes to zero.
+\end{itemize}
+
+Rugo Markets addresses the first property with an independent price source and a one-sided rule for using it (Section~\ref{sec:pricing}), and the second and third with risk limits that depend on the time left (Section~\ref{sec:time}). These mechanisms need a fair value for every market. For crypto price markets (``Will SOL be above \$X at time $T$?'') that fair value can be computed from market data. This is where the \textbf{market agent} comes in (Section~\ref{sec:agent}): it creates markets whose fair value it can compute, keeps that value fresh on-chain, and settles each market from the same data source.
+
+% ====================================================================
+\section{Background}
+\subsection{pm-AMM}
+pm-AMM~\cite{pmamm} is an automated market maker for prediction markets on Solana. Each market has a YES mint, a NO mint and a USDC vault. Liquidity providers deposit USDC; traders swap USDC for YES or NO and back. The pool keeps a YES price in $[0,1]$, with $p^{\mathrm{NO}} = 1 - p^{\mathrm{YES}}$. A market has an end time and is resolved by its authority to YES or NO, after which winning tokens redeem for \$1. Rugo reads pm-AMM market accounts directly and validates them by owner program and account discriminator.
+
+\subsection{CoinGecko API}
+CoinGecko~\cite{cg} aggregates spot prices, volumes and market caps for tens of thousands of assets. The agent uses five endpoints (Table~\ref{tab:cg}). It runs on a paid (Pro) key, which keeps 5-minute granularity for historical ranges; this matters for resolution, where the settlement price must be the first data point at or after expiry.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Endpoint} & \textbf{Used for} \\
+\midrule
+\code{/coins/markets?category=solana-ecosystem} & Long-tail screen: price, 24h volume, market cap, 24h change \\
+\code{/coins/markets?ids=\ldots} & Same fields for core assets (SOL, BTC, ETH) \\
+\code{/coins/\{id\}/market\_chart} (30 days) & Realized volatility $\sigma$ \\
+\code{/simple/price} & Spot price $S$ for fair value, every keeper tick \\
+\code{/coins/\{id\}/market\_chart/range} (5m) & Settlement price at expiry, hashed into the evidence file \\
+\bottomrule
+\end{tabularx}
+\caption{CoinGecko endpoints used by the agent. Each response's endpoint, parameters and fetch time are stored with the decision that used it.}
+\label{tab:cg}
+\end{table}
+
+% ====================================================================
+\section{System overview}
+Figure~\ref{fig:arch} shows the components. The \textbf{Rugo program} (Anchor, Rust) holds one USDC lending pool, a list of accepted markets with their risk parameters, and one isolated loan per (owner, market, side). The \textbf{keeper} (TypeScript) is both the price oracle and the market agent. The \textbf{web app} lets users trade, lock collateral, borrow, repay and lend, and shows every agent decision.
+
+\begin{figure}[h]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=1.1cm and 1.4cm]
+  \node[cg, minimum width=3.4cm] (cg) {CoinGecko API\\{\scriptsize markets \textperiodcentered{} charts \textperiodcentered{} price}};
+  \node[core, right=2.2cm of cg, minimum width=4.6cm] (agent) {Market agent + keeper\\{\scriptsize screen \textperiodcentered{} price \textperiodcentered{} tier \textperiodcentered{} guard \textperiodcentered{} settle}};
+  \node[box, right=2.2cm of agent, minimum width=3.4cm] (feed) {Agent feed\\{\scriptsize decision records, alerts}};
+  \node[ext, below=1.6cm of agent, minimum width=4.6cm] (pm) {pm-AMM program\\{\scriptsize markets, YES/NO mints, pools}};
+  \node[core, left=2.2cm of pm, minimum width=3.4cm] (rugo) {Rugo program\\{\scriptsize pool, markets, loans}};
+  \node[actor, right=2.2cm of pm, minimum width=3.4cm] (app) {Web app\\{\scriptsize borrowers, lenders}};
+
+  \draw[arr] (cg) -- node[lbl,above]{prices, $\sigma$} (agent);
+  \draw[arr] (agent) -- node[lbl,above]{JSON} (feed);
+  \draw[arr] (agent) -- node[lbl,right]{create, seed, resolve} (pm);
+  \draw[arr] (agent.south west) -- node[lbl,above left]{list, push\_price, liquidate} (rugo.north east);
+  \draw[darr] (rugo) -- node[lbl,below]{reads pool price} (pm);
+  \draw[arr] (app) -- node[lbl,below]{swap} (pm);
+  \draw[arr] (app.south) -- ++(0,-0.7) -| node[lbl,pos=0.25,below]{borrow, repay, deposit} (rugo.south);
+  \draw[darr] (feed) -- (app);
+\end{tikzpicture}}
+\caption{Architecture. Solid arrows are transactions or API calls; dashed arrows are reads.}
+\label{fig:arch}
+\end{figure}
+
+\paragraph{Accounts.} \code{Pool} holds cash, reserves, total lender and debt shares, the borrow index and the rate model. \code{ListedMarket} holds the pm-AMM market, both mints and collateral vaults, the end time, risk parameters, the last pushed pool price $\spot$, its EMA $\ema$, the fair value $\fair$ and their timestamp. \code{Loan} holds the side (YES or NO), locked collateral and debt shares. \code{LenderPosition} holds pool shares.
+
+% ====================================================================
+\section{Collateral pricing}\label{sec:pricing}
+\subsection{Fair value}
+For a market ``Will asset $A$ be above strike $K$ at time $T$?'', the agent models the price as lognormal with annualized volatility $\sigma$ and zero drift. With spot $S$ and time to expiry $\tau$ in years, the probability of YES is
+\begin{equation}\label{eq:fair}
+  \fair \;=\; \Phi\!\left(\frac{\ln(S/K) - \tfrac12\sigma^2\tau}{\sigma\sqrt{\tau}}\right),
+\end{equation}
+where $\Phi$ is the standard normal CDF. $S$ comes from \code{/simple/price} at every tick, and $\sigma$ is the annualized standard deviation of log returns over the last 30 days of CoinGecko prices, with a floor of 30\%. Figure~\ref{fig:fair} shows how the fair value sharpens toward expiry: one day out, a 2\% move barely changes the odds; one hour out, the same move almost settles them.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.82\linewidth, height=5.6cm,
+  xlabel={Spot / strike ($S/K$)}, ylabel={Fair YES price $\fair$},
+  xmin=0.94, xmax=1.06, ymin=0, ymax=1,
+  grid=major, grid style={ink!10},
+  legend pos=north west, legend style={font=\scriptsize,draw=none,fill=white},
+  tick label style={font=\scriptsize}, label style={font=\small},
+  samples=120, domain=0.94:1.06,
+]
+% Phi approximated by the logistic 1/(1+exp(-1.702 z)) for plotting only. sigma = 100%.
+\addplot[thick,color=accent] {1/(1+exp(-1.702*((ln(x) - 0.5*1*(24/8760))/(sqrt(24/8760)))))};
+\addlegendentry{$\tau = 24$h}
+\addplot[thick,color=amber] {1/(1+exp(-1.702*((ln(x) - 0.5*1*(6/8760))/(sqrt(6/8760)))))};
+\addlegendentry{$\tau = 6$h}
+\addplot[thick,color=no] {1/(1+exp(-1.702*((ln(x) - 0.5*1*(1/8760))/(sqrt(1/8760)))))};
+\addlegendentry{$\tau = 1$h}
+\end{axis}
+\end{tikzpicture}
+\caption{Fair value (Eq.~\ref{eq:fair}) for $\sigma = 100\%$ at three horizons. The same move in spot carries much more weight near expiry, which is why risk limits tighten with time (Section~\ref{sec:time}).}
+\label{fig:fair}
+\end{figure}
+
+\subsection{One-sided price rule}
+The keeper pushes $(\spot,\fair)$ on-chain with \code{push\_price}. The program updates an EMA, $\ema \leftarrow \alpha\,\spot + (1-\alpha)\,\ema$ with $\alpha = 20\%$, and values collateral as
+\begin{equation}\label{eq:collat}
+  P_{\mathrm{YES}} = \min(\spot,\ \ema,\ \fair), \qquad
+  P_{\mathrm{NO}} = 1 - \max(\spot,\ \ema,\ \fair).
+\end{equation}
+After resolution, the winning side is worth 1 and the losing side 0. Prices older than \code{max\_staleness\_secs} (120\,s) are rejected, so a stopped keeper freezes new borrowing rather than leaving it open on stale data.
+
+\begin{proposition}[Manipulation can only hurt the manipulator]
+Suppose an attacker moves the pool price from $\spot$ to $\spot + \delta$ with $\delta > 0$. The YES collateral price under Eq.~\ref{eq:collat} does not increase, because $\fair$ is computed off-pool and $\ema$ moves by at most $\alpha\delta$ per push. The symmetric statement holds for NO when $\delta < 0$.
+\end{proposition}
+
+\noindent The attacker can still \emph{lower} a borrower's collateral value, for example to trigger a liquidation. The divergence guard and the EMA limit this, and the liquidation bonus is paid to whoever liquidates, not to the attacker by default.
+
+\subsection{Divergence guard}
+If $|\spot - \fair| > $ \code{max\_divergence\_bps} (1{,}500\bps, i.e.\ 15 percentage points), the market rejects \code{borrow} and \code{withdraw\_collateral} for loans with debt. Repaying, adding collateral and liquidating stay open. A large gap between the pool and an independent fair value is the signature of manipulation, or of a fair model that no longer fits. In both cases the safe action is to stop taking new risk. The agent records each change of guard state as a decision (Section~\ref{sec:records}).
+
+% ====================================================================
+\section{Time-aware risk}\label{sec:time}
+Each market has four time parameters, set at listing:
+
+\begin{itemize}
+  \item \textbf{LTV ramp.} The maximum loan-to-value falls linearly from \code{max\_ltv} to zero over \code{ltv\_ramp\_secs}, ending at the borrow cutoff.
+  \item \textbf{Borrow cutoff.} No new borrowing after $T - $ \code{borrow\_cutoff\_secs}.
+  \item \textbf{Forced close.} After $T - $ \code{close\_buffer\_secs}, or once the market is resolved, \emph{any} open loan may be liquidated, healthy or not.
+  \item \textbf{Staleness.} Prices must be younger than \code{max\_staleness\_secs}.
+\end{itemize}
+
+For markets of three days or longer, the ramp is 2 days, the cutoff 6 hours and the close buffer 1 hour. For shorter markets they are 30\%, 15\% and 5\% of the duration. Validation requires \code{close\_buffer} $\le$ \code{borrow\_cutoff}, so the close window never opens before borrowing has stopped.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.82\linewidth, height=4.6cm,
+  xlabel={Hours since market open (24h market)}, ylabel={Effective max LTV},
+  xmin=0, xmax=24, ymin=0, ymax=45,
+  yticklabel={\pgfmathprintnumber{\tick}\%},
+  grid=major, grid style={ink!10},
+  tick label style={font=\scriptsize}, label style={font=\small},
+]
+\addplot[very thick,color=accent] coordinates {(0,40) (13.2,40) (20.4,0) (24,0)};
+\draw[dashed,color=amber] (axis cs:20.4,0) -- (axis cs:20.4,45) node[pos=0.88,left,font=\scriptsize,color=amber]{borrow cutoff};
+\draw[dashed,color=no] (axis cs:22.8,0) -- (axis cs:22.8,45) node[pos=0.65,left,font=\scriptsize,color=no]{forced close};
+\draw[decorate,decoration={brace,amplitude=4pt,mirror},color=ink2] (axis cs:13.2,2) -- (axis cs:20.4,2) node[midway,below=4pt,font=\scriptsize,color=ink2]{ramp (30\%)};
+\end{axis}
+\end{tikzpicture}
+\caption{Effective max LTV for a 24-hour market with a 40\% cap. Borrowing capacity shrinks before the token becomes a coin flip on a short horizon, and all loans can be closed before resolution.}
+\label{fig:ramp}
+\end{figure}
+
+% ====================================================================
+\section{Lending pool and loans}
+\subsection{Shares and interest}
+Lenders deposit USDC for pool shares. Borrowers owe debt shares, and debt $= \text{shares}\times I / 10^{18}$, where $I$ is a borrow index that grows with the borrow rate. Virtual shares and assets protect the first depositor from share-inflation attacks. The pool tracks its cash internally, so direct token transfers (``donations'') do not change the share price. Rounding always favours the pool: debt rounds up, repaid shares round down.
+
+The borrow rate follows a kinked utilization curve (Figure~\ref{fig:rate}) with a 2\% base, a slope of 18\% up to 80\% utilization and a slope of 150\% above it. A 10\% reserve factor goes to protocol reserves.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.6\linewidth, height=4.4cm,
+  xlabel={Utilization}, ylabel={Borrow APR},
+  xmin=0, xmax=100, ymin=0, ymax=175,
+  xticklabel={\pgfmathprintnumber{\tick}\%}, yticklabel={\pgfmathprintnumber{\tick}\%},
+  grid=major, grid style={ink!10},
+  tick label style={font=\scriptsize}, label style={font=\small},
+]
+\addplot[very thick,color=accent] coordinates {(0,2) (80,20) (100,170)};
+\draw[dashed,color=ink2] (axis cs:80,0) -- (axis cs:80,175) node[pos=0.9,left,font=\scriptsize]{kink 80\%};
+\end{axis}
+\end{tikzpicture}
+\caption{Borrow rate model. The steep second slope keeps cash available for lender withdrawals.}
+\label{fig:rate}
+\end{figure}
+
+\subsection{Health and liquidation}
+For a loan with $c$ tokens of collateral, debt $D$, collateral price $P$ (Eq.~\ref{eq:collat}) and liquidation threshold $\theta$,
+\begin{equation}
+  H \;=\; \frac{c \cdot P \cdot \theta}{D}.
+\end{equation}
+Borrowing requires $D \le c \cdot P \cdot \mathrm{LTV}_{\mathrm{eff}}(t)$. When $H < 1$, or in the forced-close window, anyone may call \code{liquidate}: they repay up to the close factor (50\%) of the debt and receive collateral worth the repayment plus a bonus $b$, capped at the loan's collateral. Validation requires $\theta(1+b) < 1$, so a liquidation at the threshold always leaves the borrower with something. The keeper liquidates and sells the seized tokens on pm-AMM in the same transaction. When a loan has no collateral left, or its side lost at resolution, the remaining debt is written off and lenders absorb it.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+  \node[term] (s) {Each keeper tick};
+  \node[proc, below=of s] (p) {Push $(\spot,\fair)$ for every market};
+  \node[decision, below=of p] (r) {Resolved or\\in close window?};
+  \node[decision, below=0.8cm of r] (h) {$H < 1$?};
+  \node[proc, right=1.6cm of h] (l) {Liquidate up to close factor\\and sell seized tokens};
+  \node[proc, below=0.8cm of h] (g) {Guardian: compute distance,\\record alert if level changes};
+  \node[decision, below=0.8cm of l] (z) {Collateral 0\\or side lost?};
+  \node[proc, below=0.6cm of z, minimum width=3.2cm] (w) {Write off bad debt};
+
+  \draw[arr] (s) -- (p);
+  \draw[arr] (p) -- (r);
+  \draw[arr] (r.east) -| node[lbl,pos=0.25,above]{yes (forced)} (l.north);
+  \draw[arr] (r) -- node[lbl,right]{no} (h);
+  \draw[arr] (h) -- node[lbl,above]{yes} (l);
+  \draw[arr] (h) -- node[lbl,right]{no} (g);
+  \draw[arr] (l) -- (z);
+  \draw[arr] (z) -- node[lbl,right]{yes} (w);
+\end{tikzpicture}
+\caption{Keeper loop for loans. Liquidation is permissionless; the keeper is one liquidator among many.}
+\label{fig:liq}
+\end{figure}
+
+% ====================================================================
+\section{The market agent}\label{sec:agent}
+The one-sided oracle needs a fair value, and a fair value needs a market whose outcome is a function of observable data. The agent closes that loop: it creates only markets it can price, keeps their price on-chain, and settles them from the same source. Figure~\ref{fig:loop} shows the six stages. Scouting runs every 10 minutes and keeps up to four markets open; pricing and guarding run every 20 seconds.
+
+\begin{figure}[h]
+\centering
+\resizebox{0.95\linewidth}{!}{%
+\begin{tikzpicture}
+  \def\R{3.0}
+  \foreach \name/\sub/\ang [count=\i] in {
+      Screen/{CoinGecko markets}/90,
+      Price/{$\sigma$, strike, seed}/30,
+      Tier/{LTV, threshold, ceiling}/-30,
+      Guard/{push\_price, divergence}/-90,
+      Protect/{guardian, liquidate}/-150,
+      Settle/{resolve + evidence hash}/150} {
+    \node[core, minimum width=3.0cm] (n\i) at (\ang:\R) {\textbf{\i.\ \name}\\{\scriptsize \sub}};
+  }
+  \foreach \i/\j in {1/2,2/3,3/4,4/5,5/6,6/1} {
+    \draw[arr] (n\i) to[bend left=12] (n\j);
+  }
+  \node[cg, minimum width=3.2cm] at (0,0) (c) {Decision records\\{\scriptsize inputs \textperiodcentered{} sources \textperiodcentered{} rule \textperiodcentered{} tx}};
+\end{tikzpicture}}
+\caption{The agent loop. Every stage writes decision records to the public feed.}
+\label{fig:loop}
+\end{figure}
+
+\subsection{Screen: finding long-tail markets}
+Prediction markets on SOL, BTC and ETH already exist elsewhere. The long tail of the Solana ecosystem (governance tokens, DeFi tokens, newer projects) does not have them, yet holders of those tokens have the most to hedge. The agent reads \code{/coins/markets} for the \code{solana-ecosystem} category ordered by volume and applies these filters:
+
+\begin{enumerate}
+  \item \textbf{Tracks another asset.} Wrapped, bridged, staked and liquid-staking tokens, and stablecoins, are dropped by an explicit list and a name pattern. A stablecoin is also detected from data: $|P - 1| < 0.03$ and $|\Delta_{24h}| < 1\%$.
+  \item \textbf{Too thin.} 24h volume below \$5M, or market cap below \$25M. The fair value is only as good as the price it is built on.
+  \item \textbf{Not long tail.} Market cap above \$3B.
+  \item \textbf{Already live.} The asset already has an open market.
+\end{enumerate}
+
+The agent fills up to two \emph{long-tail} slots from the survivors first, then core assets. The full table (every candidate, its numbers and the reason it was kept or dropped) is saved with the decision. For example, a recent run selected Ethena (ENA): 24h volume \$470M, 30-day $\sigma = 116\%$.
+
+\subsection{Price: strike and seed}
+Given $S$ and $\sigma$, the agent picks the strike that makes the opening fair value about 50\%. Solving Eq.~\ref{eq:fair} for $K$ at $\fair = p$:
+\begin{equation}
+  K \;=\; S \cdot \exp\!\left(-\Phi^{-1}(p)\,\sigma\sqrt{\tau} - \tfrac12\sigma^2\tau\right).
+\end{equation}
+At $p = 0.5$ this gives $K = S\,e^{-\sigma^2\tau/2}$, just below spot. The strike is rounded to a readable number, the pm-AMM market is created and seeded with USDC at the fair price, and the market is listed on Rugo with its risk parameters.
+
+\subsection{Tier: risk limits from data}
+Riskier underlyings get tighter limits. The agent assigns a tier from $\sigma$ and 24h volume:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}l l r r r r@{}}
+\toprule
+\textbf{Tier} & \textbf{Condition} & \textbf{Max LTV} & \textbf{Threshold} & \textbf{Bonus} & \textbf{Ceiling} \\
+\midrule
+A & $\sigma \le 80\%$ and volume $\ge$ \$100M & 40\% & 55\% & 8\% & 100\% \\
+B & $\sigma \le 130\%$ and volume $\ge$ \$20M & 30\% & 45\% & 10\% & 66\% \\
+C & otherwise & 20\% & 35\% & 12\% & 33\% \\
+\bottomrule
+\end{tabular}
+\caption{Risk tiers. The ceiling is a share of the agent's maximum debt ceiling per market. All tiers satisfy $\mathrm{LTV} < \theta$ and $\theta(1+b) < 1$.}
+\label{tab:tiers}
+\end{table}
+
+\subsection{Guard and protect}
+Every 20 seconds the keeper reads the pool price, fetches $S$, computes $\fair$ and calls \code{push\_price}. If the guard state (inside or outside the divergence band) changes, it records a \emph{guard} decision.
+
+The \textbf{borrower guardian} answers the question a borrower actually has: \emph{how far can the underlying move before I am liquidated?} Health hits 1 when the collateral price reaches
+\begin{equation}
+  P^{*} = \frac{D}{c\,\theta}.
+\end{equation}
+For a YES loan the fair YES price at liquidation is $p^{*} = P^{*}$; for a NO loan it is $p^{*} = 1 - P^{*}$. Inverting Eq.~\ref{eq:fair} gives the spot price of the underlying at which that happens,
+\begin{equation}
+  S^{*} = K \cdot \exp\!\left(\Phi^{-1}(p^{*})\,\sigma\sqrt{\tau} + \tfrac12\sigma^2\tau\right),
+\end{equation}
+and the distance $d = |S - S^{*}|/S$ in the adverse direction. $\Phi^{-1}$ uses Acklam's rational approximation refined by one Newton step. The guardian labels each loan \emph{liquidatable} ($H<1$), \emph{critical} ($d<3\%$ or $H<1.1$), \emph{watch} ($d<10\%$) or \emph{ok}, and records an alert when the level changes. In the app, the borrower sees, for example, ``Liquidated if SOL falls below \$53.88 (now \$53.96, 0.2\% away)''.
+
+\subsection{Settle: resolution with evidence}
+After the end time, the agent asks \code{/coins/\{id\}/market\_chart/range} for 5-minute prices around expiry and takes the first point at or after $T$. If the price is above $K$, the market resolves YES, otherwise NO. The agent writes an evidence file (asset, strike, end time, the full CoinGecko response, the chosen point, and the request's endpoint, parameters and fetch time), computes its SHA-256 hash, and sends the resolution with a Memo instruction
+\begin{center}
+\code{polylend-agent resolve <market> YES|NO sha256:<hash>}
+\end{center}
+in the same transaction. Anyone can fetch the evidence file, hash it, and compare it with the memo on the explorer. If no data point exists yet, the agent waits and records a \emph{delayed} event instead of guessing.
+
+\subsection{Decision records}\label{sec:records}
+Every agent action produces a record:
+
+\begin{center}
+\small
+\begin{tabularx}{0.92\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Field} & \textbf{Content} \\
+\midrule
+\code{kind} & screen, create, skip, risk-tier, guard, alert, liquidate, resolve, write-off \\
+\code{subject} & The market, loan or asset the decision is about \\
+\code{inputs[]} & Name, value, unit and \emph{source} of every number used \\
+\code{source} & \code{coingecko} (endpoint, params, fetchedAt), \code{chain} (account) or \code{computed} (formula) \\
+\code{rule} & The rule applied, in words \\
+\code{outcome} & What the agent did and why \\
+\code{sig} & The transaction, when there is one \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The keeper keeps the last 500 records and publishes the last 80 in its feed. The app shows them as an expandable trace, and each market page shows the records about that market as an \emph{agent memo}. A reviewer can take any number on the screen, see which API call or account it came from and when, and check the rule that turned it into an action.
+
+% ====================================================================
+\section{Security analysis}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.6cm} X@{}}
+\toprule
+\textbf{Threat} & \textbf{Mitigation} \\
+\midrule
+Pool price pumped to over-borrow & One-sided rule (Eq.~\ref{eq:collat}); divergence guard blocks borrowing; EMA lags the pool. \\
+Pool price dumped to force liquidations & EMA and fair value bound how far a single push moves the result; the guard pauses risk-increasing actions; borrowers see guardian warnings. \\
+Resolution jump & LTV ramp to zero, borrow cutoff, forced-close window before expiry; write-off for losing sides. \\
+Stale or stopped oracle & Prices older than 120\,s are rejected for borrowing and withdrawal. \\
+Wrong fair model & The fair value can only lower collateral value; a bad model makes the protocol more conservative, not less. \\
+Oracle key compromise & The oracle key can push prices but cannot move funds; the one-sided rule still applies to pushed values; per-market debt ceilings cap exposure. \\
+Share inflation & Virtual shares and assets; internal cash accounting ignores donations. \\
+Unverifiable settlement & Evidence file plus on-chain SHA-256 hash in the resolving transaction. \\
+API key leakage & The CoinGecko key stays on the keeper server; the app only reads the published feed. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ====================================================================
+\section{Deployment}\label{sec:deploy}
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Component} & \textbf{Address (Solana devnet)} \\
+\midrule
+Rugo program & \href{https://explorer.solana.com/address/5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj?cluster=devnet}{\texttt{\footnotesize 5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj}} \\
+Lending pool & \href{https://explorer.solana.com/address/Akpwy6e4Vz8Z2f5AV1BhnkczbKAiYe5o32jusHiMyV5D?cluster=devnet}{\texttt{\footnotesize Akpwy6e4Vz8Z2f5AV1BhnkczbKAiYe5o32jusHiMyV5D}} \\
+Agent / keeper & \href{https://explorer.solana.com/address/92ETnHNkEQhDc87HrbhsGo3U2KkKjNT5cn5P8cheUgHF?cluster=devnet}{\texttt{\footnotesize 92ETnHNkEQhDc87HrbhsGo3U2KkKjNT5cn5P8cheUgHF}} \\
+pm-AMM program & \href{https://explorer.solana.com/address/GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y?cluster=devnet}{\texttt{\footnotesize GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y}} \\
+mUSDC (pm-AMM devnet) & \texttt{\footnotesize 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ} \\
+\bottomrule
+\end{tabularx}
+\caption{Devnet deployment.}
+\label{tab:deploy}
+\end{table}
+
+\paragraph{Status (December 2026).} The agent has opened, guarded and resolved markets on SOL, BTC and ETH, each resolution carrying an evidence hash, and has opened its first long-tail market (ENA, tier B) from the research screen. A guided demo borrow (buy YES, lock, borrow \$15) reached health 1.23 after the fair value moved against it, and the guardian flagged it as critical before liquidation.
+
+% ====================================================================
+\section{Related work}
+\begin{itemize}
+  \item \textbf{Prediction-market leverage.} Some venues offer margin on their own order books. Rugo lends against tokens from an external AMM and keeps the lending risk separate from the trading venue.
+  \item \textbf{Money markets} such as Aave, Compound and Solana's Kamino and MarginFi accept assets with deep, continuous markets and external price feeds. Binary tokens have neither, which is why Rugo needs its own fair-value oracle and time rules.
+  \item \textbf{Optimistic oracles} settle markets by proposal and dispute. Rugo's agent settles crypto price markets directly from data, and publishes the evidence so the settlement can be checked rather than disputed.
+\end{itemize}
+
+% ====================================================================
+\section{Limitations and future work}
+\begin{itemize}
+  \item \textbf{Lognormal model.} Equation~\ref{eq:fair} ignores jumps and fat tails. Because the fair value only lowers collateral value, model error costs borrowers capacity, not lenders money. Next: implied volatility from options markets where available.
+  \item \textbf{Single oracle key.} The keeper is one signer. Next: several independent agents whose pushes are combined on-chain (median), and on-chain verification of the evidence hash format.
+  \item \textbf{Crypto price markets only.} Event markets (elections, sports) have no data-driven fair value. Next: accept them at a fixed haircut with lower ceilings.
+  \item \textbf{Devnet.} Liquidity and volumes are test values. Mainnet needs an audit and a real USDC pool.
+\end{itemize}
+
+% ====================================================================
+\section{Conclusion}
+Outcome tokens are a large and growing pool of idle capital, and lending against them fails if the lender trusts the pool price. Rugo Markets values them at the lowest of three prices, one of which comes from outside the pool, and lets risk limits shrink with the time left. An autonomous agent makes this possible for the long tail: it finds assets worth a market, prices and tiers them from CoinGecko data, guards them every 20 seconds, warns borrowers in terms of the asset's price, and settles them with evidence anyone can check. Every step is a decision record, so the agent's work can be audited, not just trusted.
+
+% ====================================================================
+\begin{thebibliography}{9}\small
+\bibitem{pmamm} pm-AMM: an automated market maker for prediction markets on Solana. \url{https://pm-amm-devnet.vercel.app}
+\bibitem{cg} CoinGecko API documentation. \url{https://docs.coingecko.com}
+\bibitem{bs} F.~Black, M.~Scholes. \emph{The Pricing of Options and Corporate Liabilities}. Journal of Political Economy, 1973.
+\bibitem{acklam} P.~J.~Acklam. \emph{An algorithm for computing the inverse normal cumulative distribution function}. 2003.
+\bibitem{anchor} Anchor framework for Solana programs. \url{https://www.anchor-lang.com}
+\bibitem{memo} Solana Memo program. \url{https://spl.solana.com/memo}
+\end{thebibliography}
+
+\end{document}
