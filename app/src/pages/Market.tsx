@@ -31,6 +31,22 @@ const human = (micro: bigint) => Number(micro) / 1e6;
 const sideNum = (s: Side) => (s === "yes" ? SIDE_YES : SIDE_NO);
 const sideName = (n: number) => (n === SIDE_YES ? "YES" : "NO");
 
+/** Up-right (or down-right) arrow drawn on a 7×7 pixel grid. */
+const ARROW_PX: [number, number][] = [
+  [0, 2], [0, 3], [0, 4], [0, 5], [0, 6],
+  [1, 5], [1, 6], [2, 6], [3, 6], [4, 6],
+  [1, 4], [2, 5], [2, 4], [3, 4], [3, 3], [4, 3], [4, 2], [5, 2], [5, 1], [6, 1], [6, 0],
+];
+function PixelArrow({ down }: { down?: boolean }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 7 7" shapeRendering="crispEdges" fill="currentColor">
+      {ARROW_PX.map(([r, c]) => (
+        <rect key={`${r}-${c}`} x={c} y={down ? 6 - r : r} width="1" height="1" />
+      ))}
+    </svg>
+  );
+}
+
 export function MarketPage({ id }: { id: string }) {
   const { markets, loading, user, agent } = useData();
   const m = markets.find((x) => x.pmMarket.toBase58() === id);
@@ -220,7 +236,7 @@ export function MarketPage({ id }: { id: string }) {
                   tabIndex={side === s ? 0 : -1}
                 >
                   <span className="outcome-icon" aria-hidden="true">
-                    {s === "yes" ? "↗" : "↘"}
+                    <PixelArrow down={s === "no"} />
                   </span>
                   <span className="outcome-name">
                     {s === "yes" ? "Yes" : "No"}{" "}

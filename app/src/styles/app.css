@@ -2167,3 +2167,55 @@ a.card:hover {
 .chart .marker.no text {
   fill: var(--color-status-no);
 }
+
+/* Pixel texture on the outcome cards */
+.action-panel .outcomes button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.action-panel .outcomes button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: conic-gradient(
+    rgba(var(--tone-rgb), 0.16) 25%,
+    transparent 0 50%,
+    rgba(var(--tone-rgb), 0.16) 0 75%,
+    transparent 0
+  );
+  background-size: 6px 6px;
+  -webkit-mask-image: linear-gradient(to top, #000, transparent 85%);
+  mask-image: linear-gradient(to top, #000, transparent 85%);
+  opacity: 0.55;
+  image-rendering: pixelated;
+  transition: opacity var(--motion-duration-fast);
+}
+.action-panel .outcomes button[aria-checked="true"]::before {
+  opacity: 1;
+  background-image: conic-gradient(
+    rgba(var(--tone-rgb), 0.3) 25%,
+    transparent 0 50%,
+    rgba(var(--tone-rgb), 0.3) 0 75%,
+    transparent 0
+  );
+}
+.outcome-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(var(--tone-rgb), 0.45);
+}
+.outcome-name,
+.outcome-sub {
+  font-family: var(--font-family-mono);
+}
+.outcome-name {
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.outcome-sub {
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.04em;
+}
