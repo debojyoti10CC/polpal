@@ -6,6 +6,15 @@ import { short, usdc } from "../lib/format";
 import { INJECTED, useWallet } from "../lib/wallet";
 import { Button, useToast } from "./ui";
 
+/** Deterministic gradient avatar from an address. */
+function Avatar({ seed }: { seed: string }) {
+  let h = 0;
+  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const a = h % 360;
+  const b = (a + 80 + (h >> 9) % 120) % 360;
+  return <span className="wallet-avatar" style={{ background: `linear-gradient(135deg, hsl(${a} 80% 62%), hsl(${b} 75% 45%))` }} aria-hidden="true" />;
+}
+
 export function WalletButton() {
   const { wallet, connecting, error, connectBurner, connectInjected, disconnect, burnerSecret } = useWallet();
   const { user, refresh } = useData();
@@ -69,8 +78,9 @@ export function WalletButton() {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        {label}
-        {wallet && user && <span className="muted xs num">{usdc(user.usdc)} mUSDC</span>}
+        {wallet && <Avatar seed={wallet.publicKey.toBase58()} />}
+        {wallet && user && <span className="num small">{usdc(user.usdc)}</span>}
+        <span className={wallet ? "muted small mono" : undefined}>{label}</span>
       </Button>
       {open && (
         <div className="menu" role="menu" aria-label="Wallet">
@@ -127,12 +137,12 @@ export function WalletButton() {
                 disabled={busy !== null}
                 onClick={() =>
                   act("sol", async () => {
-                    await airdropSol(wallet.publicKey);
-                    return "Received 1 devnet SOL.";
+                    const [, sol] = await airdropSol(wallet.publicKey);
+                    return `Received ${sol} devnet SOL for fees.`;
                   })
                 }
               >
-                {busy === "sol" ? "Requesting SOL…" : "Request 1 devnet SOL"}
+                {busy === "sol" ? "Requesting SOL…" : "Get devnet SOL for fees"}
               </button>
               <a className="menu-item" role="menuitem" href="https://faucet.solana.com" target="_blank" rel="noreferrer">
                 Devnet SOL faucet (if airdrop is rate-limited)
@@ -165,6 +175,24 @@ export function WalletButton() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Inline connect buttons for empty states: the first installed wallet, plus a burner. */
+export function ConnectActions() {
+  const { connectBurner, connectInjected } = useWallet();
+  const injected = INJECTED.find((x) => x.get());
+  return (
+    <div className="row" style={{ justifyContent: "center" }}>
+      {injected && (
+        <Button size="small" variant="primary" onClick={() => connectInjected(injected.name)}>
+          Connect {injected.name}
+        </Button>
+      )}
+      <Button size="small" variant={injected ? "secondary" : "primary"} onClick={connectBurner}>
+        Use a burner wallet
+      </Button>
     </div>
   );
 }

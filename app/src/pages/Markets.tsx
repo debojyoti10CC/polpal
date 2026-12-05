@@ -11,6 +11,7 @@ export function MarketsPage() {
   return (
     <>
       <div className="page-head">
+        <span className="eyebrow">Markets</span>
         <h1>Borrow against your predictions</h1>
         <p>
           Lock YES or NO tokens from pm-AMM prediction markets and borrow USDC against them. Collateral is valued at the lowest
@@ -19,12 +20,12 @@ export function MarketsPage() {
         </p>
       </div>
 
-      <section aria-labelledby="pool-h" className="card" style={{ marginBottom: "var(--space-7)" }}>
-        <h3 id="pool-h" style={{ marginBottom: "var(--space-4)" }}>
+      <section aria-labelledby="pool-h" style={{ marginBottom: "var(--space-9)" }}>
+        <h3 id="pool-h" className="sr-only">
           USDC lending pool
         </h3>
         {pool ? (
-          <div className="grid grid-4">
+          <div className="stat-strip">
             <Stat label="Total supplied" value={`$${usdc(pool.lenderAssets)}`} />
             <Stat label="Borrowed" value={`$${usdc(pool.debt)}`} sub={`Utilization ${bps(pool.utilizationBps, 1)}`} />
             <Stat label="Borrow APR" value={pctNum(pool.borrowApr, 2)} />
@@ -53,8 +54,19 @@ export function MarketsPage() {
             ))}
           </div>
         ) : active.length === 0 ? (
-          <Empty title="No open markets">
-            <span className="small">The agent lists new CoinGecko-priced markets regularly. Check the Agent tab.</span>
+          <Empty
+            icon="markets"
+            title="No open markets"
+            action={
+              <a className="btn small" href="#/agent">
+                See what the agent is doing
+              </a>
+            }
+          >
+            <span className="small">
+              The agent opens a new CoinGecko-priced market whenever fewer than three are live. Resolved markets stay listed
+              below.
+            </span>
           </Empty>
         ) : (
           <div className="grid grid-3">

@@ -1,9 +1,13 @@
 import type { SwapDirection } from "@pm-amm/sdk";
-import { useMemo, useState } from "react";
-import { GuardBadges, StatusBadge, timeLeft } from "../components/market";
-import { AmountInput, Button, Empty, HealthBar, ProbBar, Segmented, Skeleton } from "../components/ui";
+import { useEffect, useMemo, useState } from "react";
+import { PriceChart } from "../components/PriceChart";
+import { Coin, GuardBadges, StatusBadge, timeLeft } from "../components/market";
+import { AmountInput, Button, Empty, HealthBar, ProbBar, Segmented, Skeleton, useToast } from "../components/ui";
 import {
+  airdropSol,
   borrowIx,
+  claimFaucet,
+  explainError,
   depositCollateralIx,
   repayIx,
   swapIx,
@@ -39,9 +43,16 @@ export function MarketPage({ id }: { id: string }) {
         <Skeleton h={240} />
       </div>
     ) : (
-      <Empty title="Market not found">
-        <span className="small">This market is not listed on PolyLend.</span>
-        <a href="#/">Back to markets</a>
+      <Empty
+        icon="search"
+        title="Market not found"
+        action={
+          <a className="btn" href="#/markets">
+            Browse markets
+          </a>
+        }
+      >
+        <span className="small">This market is not listed on Rugo Markets, or it was created on another cluster.</span>
       </Empty>
     );
   }
@@ -54,35 +65,53 @@ export function MarketPage({ id }: { id: string }) {
   const tabs: { id: Tab; label: string }[] = [
     { id: "trade", label: "Trade" },
     { id: "borrow", label: "Borrow" },
-    { id: "manage", label: "Repay & withdraw" },
+    { id: "manage", label: "Repay" },
   ];
 
   return (
     <>
-      <div className="page-head">
-        <a href="#/" className="small muted">
-          ← All markets
-        </a>
-        <div className="row">
-          <StatusBadge m={m} />
-          <GuardBadges m={m} />
-          <span className="badge">{timeLeft(m)}</span>
+      <a href="#/markets" className="small muted" style={{ textDecoration: "none" }}>
+        ← All markets
+      </a>
+      <header className="market-head" style={{ marginTop: "var(--space-4)" }}>
+        <Coin name={m.name} large />
+        <div className="stack" style={{ gap: "var(--space-2)", flex: 1 }}>
+          <h1 className="break">{m.name}</h1>
+          <div className="row">
+            <StatusBadge m={m} />
+            <GuardBadges m={m} />
+            <span className="badge plain">{timeLeft(m)}</span>
+            <span className="xs muted">
+              Ends {dateTime(m.endTs)} ·{" "}
+              <a href={`${config.pmAmmAppUrl}/market/${m.pm.marketId.toString()}`} target="_blank" rel="noreferrer">
+                pm-AMM
+              </a>{" "}
+              ·{" "}
+              <a href={explorerAddr(m.listed.toBase58())} target="_blank" rel="noreferrer">
+                listing {short(m.listed)}
+              </a>
+            </span>
+          </div>
         </div>
-        <h1 className="break">{m.name}</h1>
-        <p className="small">
-          Ends {dateTime(m.endTs)} ·{" "}
-          <a href={`${config.pmAmmAppUrl}/market/${m.pm.marketId.toString()}`} target="_blank" rel="noreferrer">
-            Open on pm-AMM
-          </a>{" "}
-          ·{" "}
-          <a href={explorerAddr(m.listed.toBase58())} target="_blank" rel="noreferrer">
-            PolyLend listing {short(m.listed)}
-          </a>
-        </p>
-      </div>
+      </header>
 
-      <div className="grid grid-2">
+      <div className="market-layout">
         <div className="stack" style={{ gap: "var(--space-5)" }}>
+          <section className="card stack" aria-labelledby="chart-h" style={{ gap: "var(--space-5)" }}>
+            <div className="market-odds">
+              <span className="big yes">{pctNum(m.state.price)}</span>
+              <span className="muted">chance YES</span>
+              {m.fairPrice > 0n && (
+                <span className="small muted" style={{ marginLeft: "auto" }}>
+                  CoinGecko fair <span className="num brand-text">{pct(m.fairPrice)}</span>
+                </span>
+              )}
+            </div>
+            <h3 id="chart-h" className="sr-only">
+              Price history
+            </h3>
+            <PriceChart m={m} />
+          </section>
           <PricePanel m={m} />
           {meta && (
             <section className="card stack" aria-labelledby="agent-h">
@@ -116,10 +145,10 @@ export function MarketPage({ id }: { id: string }) {
           <RiskPanel m={m} />
         </div>
 
-        <div className="stack" style={{ gap: "var(--space-5)" }}>
-          <section className="card stack" aria-label="Actions">
+        <aside className="stack" style={{ gap: "var(--space-5)" }}>
+          <section className="card stack" aria-label="Actions" style={{ gap: "var(--space-5)" }}>
             <div
-              className="segmented"
+              className="tabs"
               role="tablist"
               aria-label="Market actions"
               onKeyDown={(e) => {
@@ -142,23 +171,36 @@ export function MarketPage({ id }: { id: string }) {
                 </button>
               ))}
             </div>
-            <Segmented<Side>
-              label="Outcome side"
-              value={side}
-              onChange={setSide}
-              options={[
-                { value: "yes", label: `YES ${pctNum(m.state.price)}`, tone: "yes" },
-                { value: "no", label: `NO ${pctNum(1 - m.state.price)}`, tone: "no" },
-              ]}
-            />
+            <div className="outcomes" role="radiogroup" aria-label="Outcome side">
+              {(["yes", "no"] as Side[]).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  role="radio"
+                  className={s}
+                  aria-checked={side === s}
+                  onClick={() => setSide(s)}
+                  onKeyDown={(e) => {
+                    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+                      e.preventDefault();
+                      setSide(side === "yes" ? "no" : "yes");
+                    }
+                  }}
+                  tabIndex={side === s ? 0 : -1}
+                >
+                  <span>{s === "yes" ? "Yes" : "No"}</span>
+                  <span className="num">{((s === "yes" ? m.state.price : 1 - m.state.price) * 100).toFixed(1)}¢</span>
+                </button>
+              ))}
+            </div>
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="stack">
               {tab === "trade" && <TradeForm m={m} mref={ref} side={side} />}
-              {tab === "borrow" && <BorrowForm m={m} mref={ref} side={side} loan={loan} />}
+              {tab === "borrow" && <BorrowGuide m={m} mref={ref} side={side} loan={loan} />}
               {tab === "manage" && <ManageForm m={m} mref={ref} side={side} loan={loan} />}
             </div>
           </section>
           <PositionPanel m={m} loans={loans} />
-        </div>
+        </aside>
       </div>
     </>
   );
@@ -391,11 +433,24 @@ function project(m: MarketView, side: number, loan: LoanView | null, addCollater
   return { price, collateral, debt, value, maxDebt, health, available: maxDebt > debt ? maxDebt - debt : 0n };
 }
 
-function BorrowForm({ m, mref, side, loan }: { m: MarketView; mref: MarketRef; side: Side; loan: LoanView | null }) {
+function BorrowForm({
+  m,
+  mref,
+  side,
+  loan,
+  initialLock = "",
+}: {
+  m: MarketView;
+  mref: MarketRef;
+  side: Side;
+  loan: LoanView | null;
+  initialLock?: string;
+}) {
   const { user, pool } = useData();
   const { wallet } = useWallet();
   const { run, pending } = useAction();
-  const [lock, setLock] = useState("");
+  const [lock, setLock] = useState(initialLock);
+  useEffect(() => setLock(initialLock), [initialLock]);
   const [borrow, setBorrow] = useState("");
   const n = sideNum(side);
   const S = side.toUpperCase();
@@ -491,6 +546,184 @@ function BorrowForm({ m, mref, side, loan }: { m: MarketView; mref: MarketRef; s
         Liquidation happens below health 1.0: a keeper repays part of your debt and takes collateral worth{" "}
         {bps(m.params.liqBonusBps)} more. Near expiry, all loans close.
       </p>
+    </>
+  );
+}
+
+// ---------------------------------------------------------- guided borrow
+
+const STEPS = ["Get tokens", "Lock collateral", "Borrow mUSDC"] as const;
+
+/**
+ * Borrow in three steps: buy YES/NO with mUSDC, lock them, borrow. Progress is
+ * derived from chain state, so the guide picks up where the user left off.
+ */
+function BorrowGuide({ m, mref, side, loan }: { m: MarketView; mref: MarketRef; side: Side; loan: LoanView | null }) {
+  const { user } = useData();
+  const { wallet } = useWallet();
+  const S = side.toUpperCase();
+  const mint = side === "yes" ? m.pm.yesMint : m.pm.noMint;
+  const tokenBal = user?.tokens.get(mint.toBase58()) ?? 0n;
+  const locked = loan?.collateral ?? 0n;
+  const debt = loan?.health.debt ?? 0n;
+  const done = [tokenBal > 0n || locked > 0n, locked > 0n, debt > 0n];
+  const current = done.findIndex((d) => !d);
+  const [view, setView] = useState<number | null>(null);
+  const step = view ?? (current === -1 ? 3 : current);
+  useEffect(() => setView(null), [current, side]);
+
+  return (
+    <>
+      <ol className="stepper" aria-label="Borrow steps">
+        {STEPS.map((t, i) => (
+          <li key={t} data-state={done[i] ? "done" : i === step ? "current" : "todo"}>
+            <button type="button" onClick={() => setView(i === 0 ? 0 : 1)} aria-current={i === step ? "step" : undefined}>
+              <span className="dot num">{done[i] ? "✓" : i + 1}</span>
+              <span>{t.replace("tokens", `${S} tokens`)}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      {!wallet ? (
+        <div className="notice">
+          Connect a wallet (top right) to start. A browser burner wallet works, and the wallet menu gives you free test
+          mUSDC and devnet SOL.
+        </div>
+      ) : step === 0 ? (
+        <BuyStep m={m} mref={mref} side={side} />
+      ) : step === 3 ? (
+        <div className="stack">
+          <div className="notice success">
+            <strong>Loan open.</strong> You borrowed ${usdc(debt)} against {usdc(locked)} {S}. Keep health above 1.0; the
+            agent liquidates loans below it.
+          </div>
+          {loan && <HealthBar health={loan.health.health} />}
+          <div className="row">
+            <Button size="small" onClick={() => setView(1)}>
+              Borrow more
+            </Button>
+            <a className="btn small ghost" href="#/portfolio">
+              View portfolio
+            </a>
+          </div>
+        </div>
+      ) : (
+        <BorrowForm
+          m={m}
+          mref={mref}
+          side={side}
+          loan={loan}
+          initialLock={tokenBal > 0n && locked === 0n ? String(Number(tokenBal) / 1e6) : ""}
+        />
+      )}
+    </>
+  );
+}
+
+function BuyStep({ m, mref, side }: { m: MarketView; mref: MarketRef; side: Side }) {
+  const { user, refresh } = useData();
+  const { wallet } = useWallet();
+  const { run, pending } = useAction();
+  const toast = useToast();
+  const [amount, setAmount] = useState("50");
+  const [funding, setFunding] = useState<"usdc" | "sol" | null>(null);
+  const S = side.toUpperCase();
+  const raw = toMicro(amount);
+  const bal = user?.usdc ?? 0n;
+  const tradable = !m.state.resolved && !m.state.expired;
+  const direction = (side === "yes" ? "usdcToYes" : "usdcToNo") as SwapDirection;
+  const quote = useMemo(() => {
+    if (!tradable || raw === 0n) return null;
+    try {
+      return quoteSwap(m.pm, direction, Number(raw));
+    } catch {
+      return null;
+    }
+  }, [m.pm, direction, raw, tradable]);
+  const est = quote ? project(m, sideNum(side), null, BigInt(quote.out), 0n) : null;
+
+  if (!tradable) return <div className="notice">This market has ended, so there are no tokens to buy.</div>;
+
+  const needSol = (user?.sol ?? 0) < 0.005;
+  if (bal === 0n || needSol) {
+    const fund = async (kind: "usdc" | "sol") => {
+      setFunding(kind);
+      try {
+        if (kind === "usdc") {
+          const r = await claimFaucet(wallet!.publicKey);
+          toast({ tone: "success", text: `Received ${r.amount ?? 1000} mUSDC${r.sol ? ` and ${r.sol} SOL` : ""}.`, sig: r.signature });
+        } else {
+          const [sig, sol] = await airdropSol(wallet!.publicKey);
+          toast({ tone: "success", text: `Received ${sol} devnet SOL for fees.`, sig });
+        }
+        await refresh();
+      } catch (e) {
+        toast({ tone: "error", text: explainError(e) });
+      } finally {
+        setFunding(null);
+      }
+    };
+    return (
+      <div className="stack">
+        <p className="small">
+          First, fund this wallet with test money: devnet SOL pays network fees and mUSDC buys {S} tokens. Both are free.
+        </p>
+        <ul className="checklist">
+          <li data-state={needSol ? "current" : "done"}>
+            <span className="dot num">{needSol ? "a" : "✓"}</span>
+            <span className="small" style={{ flex: 1 }}>
+              Devnet SOL for fees
+            </span>
+            {needSol && (
+              <Button size="small" variant="primary" disabled={funding !== null} loading={funding === "sol"} onClick={() => fund("sol")}>
+                Get SOL
+              </Button>
+            )}
+          </li>
+          <li data-state={bal === 0n ? "current" : "done"}>
+            <span className="dot num">{bal === 0n ? "b" : "✓"}</span>
+            <span className="small" style={{ flex: 1 }}>
+              1,000 test mUSDC
+            </span>
+            {bal === 0n && (
+              <Button size="small" variant="primary" disabled={funding !== null} loading={funding === "usdc"} onClick={() => fund("usdc")}>
+                Claim mUSDC
+              </Button>
+            )}
+          </li>
+        </ul>
+      </div>
+    );
+  }
+
+  const err = raw > bal ? "Not enough mUSDC." : null;
+  return (
+    <>
+      <p className="small muted">
+        Step 1: buy {S} tokens. They pay 1 mUSDC each if the market resolves {S}; until then you can borrow against them.
+      </p>
+      <AmountInput label="Spend" unit="mUSDC" value={amount} onChange={setAmount} max={human(bal)} maxLabel="Balance" error={err} />
+      {quote && est && (
+        <dl className="kv">
+          <dt>You get (est.)</dt>
+          <dd>
+            {usdc(BigInt(quote.out))} {S}
+          </dd>
+          <dt>Then you can borrow up to</dt>
+          <dd className="yes">${usdc(est.maxDebt)}</dd>
+        </dl>
+      )}
+      <Button
+        variant={side === "yes" ? "yes" : "no"}
+        block
+        disabled={!quote || !!err}
+        loading={pending === "buy"}
+        onClick={() =>
+          run("buy", `Bought ${S} for ${amount} mUSDC. Next: lock them as collateral.`, async () => (await swapIx(wallet!.publicKey, mref, direction, raw)).ixs, 1_000_000)
+        }
+      >
+        Buy {S}
+      </Button>
     </>
   );
 }

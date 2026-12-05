@@ -1,3 +1,4 @@
+import { ConnectActions } from "../components/WalletButton";
 import { Empty, Skeleton, Stat } from "../components/ui";
 import { useData } from "../lib/data";
 import { healthText, healthTone, usdc } from "../lib/format";
@@ -10,8 +11,8 @@ export function PortfolioPage() {
 
   if (!wallet) {
     return (
-      <Empty title="Connect a wallet to see your portfolio">
-        <span className="small">Use a browser wallet on devnet, or a burner wallet from the wallet menu.</span>
+      <Empty icon="wallet" title="Connect a wallet to see your portfolio" action={<ConnectActions />}>
+        <span className="small">Your loans, outcome tokens and lending position show up here. Browser wallets must be on devnet.</span>
       </Empty>
     );
   }
@@ -52,8 +53,16 @@ export function PortfolioPage() {
         <section className="stack" aria-labelledby="loans-h">
           <h2 id="loans-h">Loans</h2>
           {user.loans.length === 0 ? (
-            <Empty title="No loans">
-              <a href="#/">Pick a market to borrow against</a>
+            <Empty
+              icon="loan"
+              title="No loans yet"
+              action={
+                <a className="btn small primary" href="#/markets">
+                  Pick a market
+                </a>
+              }
+            >
+              <span className="small">Each market's Borrow tab walks you through buying, locking and borrowing in three steps.</span>
             </Empty>
           ) : (
             user.loans.map((l) => (
@@ -69,7 +78,15 @@ export function PortfolioPage() {
         <section className="stack" aria-labelledby="hold-h">
           <h2 id="hold-h">Outcome tokens in wallet</h2>
           {holdings.length === 0 ? (
-            <Empty title="No outcome tokens">
+            <Empty
+              icon="markets"
+              title="No outcome tokens"
+              action={
+                <a className="btn small" href="#/markets">
+                  Browse markets
+                </a>
+              }
+            >
               <span className="small">Buy YES or NO on a market to use it as collateral.</span>
             </Empty>
           ) : (

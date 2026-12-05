@@ -12,6 +12,12 @@ export const config = {
   pmAmmAppUrl: "https://pm-amm-devnet.vercel.app",
   /** Written by the keeper each tick (CoinGecko spot, fair value, evidence). Optional. */
   agentFeedUrl: import.meta.env.VITE_AGENT_FEED_URL || "/agent-feed.json",
+  /** Keeper's devnet SOL drip (devnet's RPC airdrop is closed). Defaults to the keeper next to the feed. */
+  gasUrl:
+    import.meta.env.VITE_GAS_URL ||
+    (/^https?:/.test(import.meta.env.VITE_AGENT_FEED_URL ?? "")
+      ? import.meta.env.VITE_AGENT_FEED_URL.replace(/agent-feed\.json$/, "gas")
+      : "/gas"),
   pollMs: 10_000,
 };
 

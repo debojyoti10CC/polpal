@@ -42,6 +42,12 @@ export const cfg = {
       : path.resolve(__dirname, "..", "..", "app", "public", "agent-feed.json")),
   /** Serve the feed + evidence over HTTP on this port (hosted mode). */
   port: Number(process.env.PORT || 0),
+  /** POST /gas sends this much devnet SOL to a new wallet (0 disables). Devnet's RPC faucet is closed. */
+  gasDripSol: Number(process.env.GAS_DRIP_SOL ?? 0.05),
+  /** Total drips per UTC day across all wallets. */
+  gasDailyCap: Number(process.env.GAS_DAILY_CAP || 100),
+  /** Never drip below this keeper balance (SOL): keeps funds for oracle pushes. */
+  gasReserveSol: Number(process.env.GAS_RESERVE_SOL || 2),
 };
 
 /**

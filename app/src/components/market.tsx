@@ -1,6 +1,6 @@
 import type { MarketStatus, MarketView } from "../lib/data";
 import { bps, duration, pct, pctNum } from "../lib/format";
-import { ProbBar } from "./ui";
+import { useState } from "react";
 
 const STATUS: Record<MarketStatus, { text: string; tone: string; help: string }> = {
   live: { text: "Borrowing open", tone: "yes", help: "Full max LTV available." },
@@ -44,28 +44,71 @@ export function timeLeft(m: MarketView) {
   return s > 0 ? `Ends in ${duration(s)}` : "Ended";
 }
 
+const COINS: Record<string, { bg: string; img?: string }> = {
+  SOL: { bg: "linear-gradient(135deg,#9945ff,#14f195)", img: "https://coin-images.coingecko.com/coins/images/4128/large/solana.png" },
+  BTC: { bg: "#f7931a", img: "https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png" },
+  ETH: { bg: "#627eea", img: "https://coin-images.coingecko.com/coins/images/279/large/ethereum.png" },
+  JUP: { bg: "linear-gradient(135deg,#c7f284,#00bef0)" },
+  BONK: { bg: "#f8a32b" },
+};
+
+/** Ticker from a market question like "SOL > $55.02 on ...". */
+export const tickerOf = (name: string) => (name.match(/^([A-Z0-9]{2,6})/)?.[1] ?? name.slice(0, 3).toUpperCase());
+
+/** Asset avatar: CoinGecko logo when known, else a coloured ticker tile. */
+export function Coin({ name, large }: { name: string; large?: boolean }) {
+  const t = tickerOf(name);
+  const c = COINS[t];
+  const [broken, setBroken] = useState(false);
+  return (
+    <span className={`coin${large ? " lg" : ""}`} style={{ background: c?.bg ?? "var(--color-surface-strong)" }} aria-hidden="true">
+      {c?.img && !broken ? <img src={c.img} alt="" loading="lazy" onError={() => setBroken(true)} /> : t.slice(0, 4)}
+    </span>
+  );
+}
+
 export function MarketCard({ m }: { m: MarketView }) {
   const spot = m.state.price;
+  const tl = timeLeft(m);
   return (
-    <a className="card stack" href={`#/market/${m.pmMarket.toBase58()}`} aria-label={`${m.name}. YES ${pctNum(spot)}. ${timeLeft(m)}.`}>
+    <a
+      className="card market-card"
+      href={`#/market/${m.pmMarket.toBase58()}`}
+      aria-label={`${m.name}. YES ${pctNum(spot)}. ${tl}.`}
+    >
+      <div className="q">
+        <Coin name={m.name} />
+        <h2 className="break" style={{ flex: 1 }}>
+          {m.name || "Untitled market"}
+        </h2>
+        <div className="big-pct">
+          {pctNum(spot, 0)}
+          <small>chance</small>
+        </div>
+      </div>
       <div className="row">
         <StatusBadge m={m} />
         <GuardBadges m={m} />
       </div>
-      <h2 className="break">{m.name || "Untitled market"}</h2>
-      <div className="spread">
-        <span className="yes num">YES {pctNum(spot)}</span>
-        <span className="no num">NO {pctNum(1 - spot)}</span>
+      <div className="odds">
+        <span className="odd yes">
+          <span>Yes</span>
+          <span className="num">{(spot * 100).toFixed(1)}¢</span>
+        </span>
+        <span className="odd no">
+          <span>No</span>
+          <span className="num">{((1 - spot) * 100).toFixed(1)}¢</span>
+        </span>
       </div>
-      <ProbBar yes={spot} label={`${m.name} YES probability`} />
-      <dl className="kv">
-        <dt>CoinGecko fair value</dt>
-        <dd>{m.fairPrice > 0n ? pct(m.fairPrice) : "—"}</dd>
-        <dt>Max LTV now</dt>
-        <dd>{bps(m.effectiveLtvBps)}</dd>
-        <dt>{timeLeft(m).startsWith("Ends") ? "Time left" : "Status"}</dt>
-        <dd>{timeLeft(m).replace("Ends in ", "")}</dd>
-      </dl>
+      <div className="meta">
+        <span>
+          Fair <span className="num" style={{ color: "var(--color-text-primary)" }}>{m.fairPrice > 0n ? pct(m.fairPrice) : "—"}</span>
+        </span>
+        <span>
+          Max LTV <span className="num" style={{ color: "var(--color-text-primary)" }}>{bps(m.effectiveLtvBps)}</span>
+        </span>
+        <span>{tl.replace("Ends in ", "") + (tl.startsWith("Ends") ? " left" : "")}</span>
+      </div>
     </a>
   );
 }

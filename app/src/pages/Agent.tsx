@@ -10,7 +10,7 @@ import { ago, dateTime, pct, pctNum } from "../lib/format";
 const STEPS = [
   ["Scout", "Reads CoinGecko prices and 30-day history for liquid assets."],
   ["Design", "Picks a strike so the opening fair price is near 50%, using annualized volatility."],
-  ["Create", "Opens a pm-AMM market seeded at the fair price, then lists it on PolyLend with risk limits."],
+  ["Create", "Opens a pm-AMM market seeded at the fair price, then lists it on Rugo Markets with risk limits."],
   ["Monitor", "Every ~20 s pushes the pool price and CoinGecko fair value on-chain and liquidates unhealthy loans."],
   ["Resolve", "Settles from the first CoinGecko data point at or after expiry, with the evidence hash in a memo."],
 ] as const;
@@ -27,7 +27,7 @@ export function AgentPage() {
         <h1>Market agent</h1>
         <p>
           An autonomous agent creates, prices and resolves crypto price markets from CoinGecko data. Its fair value is also
-          the oracle guard that protects PolyLend lenders from pool manipulation.
+          the oracle guard that protects Rugo Markets lenders from pool manipulation.
         </p>
       </div>
 
@@ -60,12 +60,17 @@ export function AgentPage() {
         loading ? (
           <Skeleton h={200} />
         ) : (
-          <Empty title="Agent feed unavailable">
-            <span className="small">Start the keeper to publish the feed: npm run keeper (in keeper/).</span>
+          <Empty icon="agent" title="Agent feed unavailable">
+            <span className="small">
+              The keeper publishes this feed while it runs. On-chain markets and loans still work; only the agent's pricing
+              inputs and log are missing. Operators: run npm run keeper in keeper/.
+            </span>
           </Empty>
         )
       ) : entries.length === 0 ? (
-        <Empty title="No markets yet" />
+        <Empty icon="markets" title="No markets yet">
+          <span className="small">The agent creates its first market on its next scout run (every 10 minutes).</span>
+        </Empty>
       ) : (
         <div className="grid grid-2">
           {entries.map(([pmKey, e]) => {

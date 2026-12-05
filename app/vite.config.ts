@@ -6,5 +6,6 @@ export default defineConfig({
   define: { "process.env": {}, global: "globalThis" },
   resolve: { alias: { buffer: "buffer/" } },
   optimizeDeps: { include: ["buffer"] },
-  server: { port: 5173 },
+  // Dev: forward the gas drip to a local keeper started with PORT=8787.
+  server: { port: 5173, proxy: { "/gas": "http://localhost:8787" } },
 });

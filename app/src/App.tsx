@@ -6,12 +6,13 @@ import { DataProvider, useData } from "./lib/data";
 import { WalletProvider } from "./lib/wallet";
 import { ActivityPage } from "./pages/Activity";
 import { AgentPage } from "./pages/Agent";
+import { HomePage } from "./pages/Home";
 import { LendPage } from "./pages/Lend";
 import { MarketPage } from "./pages/Market";
 import { MarketsPage } from "./pages/Markets";
 import { PortfolioPage } from "./pages/Portfolio";
 
-/** Tiny hash router: #/, #/market/<pmMarket>, #/lend, #/portfolio, #/activity, #/agent. */
+/** Tiny hash router: #/, #/markets, #/market/<pmMarket>, #/lend, #/portfolio, #/activity, #/agent. */
 function useRoute() {
   const get = () => window.location.hash.replace(/^#/, "") || "/";
   const [route, setRoute] = useState(get);
@@ -28,7 +29,7 @@ function useRoute() {
 }
 
 const NAV = [
-  { href: "#/", label: "Markets", match: (r: string) => r === "/" || r.startsWith("/market/") },
+  { href: "#/markets", label: "Markets", match: (r: string) => r === "/markets" || r.startsWith("/market/") },
   { href: "#/lend", label: "Lend", match: (r: string) => r === "/lend" },
   { href: "#/portfolio", label: "Portfolio", match: (r: string) => r === "/portfolio" },
   { href: "#/activity", label: "Activity", match: (r: string) => r === "/activity" },
@@ -38,13 +39,14 @@ const NAV = [
 function Shell() {
   const route = useRoute();
   const { error, lastUpdated } = useData();
-  const titled = NAV.find((n) => n.match(route))?.label ?? "Markets";
+  const titled = NAV.find((n) => n.match(route))?.label ?? "Borrow against your predictions";
   useEffect(() => {
-    document.title = `${titled} · PolyLend`;
+    document.title = `${titled} · Rugo Markets`;
   }, [titled]);
 
-  let page = <MarketsPage />;
-  if (route.startsWith("/market/")) page = <MarketPage id={route.slice("/market/".length)} />;
+  let page = <HomePage />;
+  if (route === "/markets") page = <MarketsPage />;
+  else if (route.startsWith("/market/")) page = <MarketPage id={route.slice("/market/".length)} />;
   else if (route === "/lend") page = <LendPage />;
   else if (route === "/portfolio") page = <PortfolioPage />;
   else if (route === "/activity") page = <ActivityPage />;
@@ -55,10 +57,11 @@ function Shell() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <div className="shell">
+      <div className="topbar-wrap">
         <header className="topbar">
-          <a className="brand" href="#/" aria-label="PolyLend home">
-            PolyLend <small>devnet</small>
+          <a className="brand" href="#/" aria-label="Rugo Markets home">
+            <BrandMark />
+            <span className="brand-name">Rugo Markets</span> <small>devnet</small>
           </a>
           <nav className="nav" aria-label="Main">
             {NAV.map((n) => (
@@ -69,6 +72,8 @@ function Shell() {
           </nav>
           <WalletButton />
         </header>
+      </div>
+      <div className="shell">
         {error && (
           <div className="notice error" role="alert" style={{ marginBottom: "var(--space-5)" }}>
             {error}
@@ -94,6 +99,22 @@ function Shell() {
         </footer>
       </div>
     </>
+  );
+}
+
+export function BrandMark() {
+  return (
+    <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <defs>
+        <linearGradient id="bm" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#a5b1ff" />
+          <stop offset="1" stopColor="#5b6cff" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="9" fill="url(#bm)" />
+      <path d="M11 23V9h6a4.5 4.5 0 0 1 0 9h-6m5 0 5 5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      
+    </svg>
   );
 }
 

@@ -1,10 +1,10 @@
-# PolyLend + Market Agent
+# Rugo Markets
 
-Borrow USDC against prediction-market positions on Solana. Markets are created, priced and resolved by an agent that uses CoinGecko data.
+Borrow USDC against prediction-market positions on Solana. Rugo Markets is the app; PolyLend is its on-chain lending program. Markets are created, priced and resolved by an agent that uses CoinGecko data.
 
 - **PolyLend** is an Anchor program. It is a USDC lending pool that accepts pm-AMM YES/NO outcome tokens as collateral, with Aave-style liquidation.
 - **Market Agent** (keeper) creates CoinGecko-priced markets on pm-AMM. It pushes the pool price and the fair value on-chain, and liquidates unhealthy loans atomically with a pm-AMM sell.
-- **Web app** (`app/`) supports trading, borrowing, repaying, lending, portfolio, activity and the agent feed. It follows the Kimia design tokens in `docs/DESIGN.md`.
+- **Web app** (`app/`) has a landing page with a guided onboarding checklist, per-market price charts (pool vs CoinGecko fair value), a guided three-step borrow flow, lending, portfolio, activity and the agent feed. UI type is Geist and Geist Mono.
 
 See `docs/PRD.md` for the full design.
 
@@ -81,7 +81,8 @@ The keeper is a single long-running process. Hosted mode is switched on by envir
 | `RPC_URL` | Devnet RPC (Helius recommended), set as a secret. |
 | `DATA_DIR=/data` | Persistent volume for the market registry, evidence and feed. |
 | `SEED_REGISTRY` | Contents of `keeper/markets.json`. Used only on first boot of an empty volume. |
-| `PORT=8080` | Serves `/agent-feed.json`, `/evidence/<market>.json` and `/health` (503 when no tick in 5 min). |
+| `PORT=8080` | Serves `/agent-feed.json`, `/evidence/<market>.json`, `/health` (503 when no tick in 5 min) and `POST /gas`. |
+| `GAS_DRIP_SOL` | Devnet SOL sent to a new wallet by `POST /gas` (default 0.05; 0 disables). One drip per wallet per day, 3 per IP, `GAS_DAILY_CAP` total (default 100), never below `GAS_RESERVE_SOL` (default 2). Devnet's RPC airdrop is closed, so this is how new users pay fees. |
 
 Fly.io, using `keeper/Dockerfile` and `keeper/fly.toml`:
 
@@ -105,7 +106,7 @@ Then build the web app with `VITE_AGENT_FEED_URL=https://<your-app-name>.fly.dev
 ```bash
 cd app
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:5173 (proxies /gas to a keeper started with PORT=8787)
 npm run build      # static build in app/dist
 ```
 

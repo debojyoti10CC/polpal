@@ -115,7 +115,7 @@ export function explainError(e: unknown): string {
     [/MarketResolved/, "This market is resolved."],
     [/SlippageExceeded|6007/, "Price moved too much. Try again."],
     [/insufficient funds|0x1\b/, "Insufficient token balance."],
-    [/Attempt to debit an account but found no record of a prior credit/, "This wallet has no devnet SOL for fees."],
+    [/Attempt to debit an account but found no record of a prior credit|may not be used to pay transaction fees/, "This wallet has no devnet SOL for fees. Use “Get devnet SOL” in the wallet menu."],
     [/exceeded CUs meter/, "The transaction ran out of compute budget. Try again."],
     [/User rejected|rejected the request/i, "You rejected the transaction in your wallet."],
   ];
@@ -295,10 +295,31 @@ export async function claimFaucet(owner: PublicKey): Promise<{ signature: string
   return body;
 }
 
-export async function airdropSol(owner: PublicKey) {
-  const sig = await connection.requestAirdrop(owner, 1e9);
-  await connection.confirmTransaction(sig, "confirmed");
-  return sig;
+/** Devnet SOL for fees: the keeper's gas drip first, then the RPC airdrop. Returns [signature, SOL received]. */
+export async function airdropSol(owner: PublicKey): Promise<[string, number]> {
+  let dripError = "";
+  try {
+    const res = await fetch(config.gasUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ wallet: owner.toBase58() }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok && body.signature) {
+      await connection.confirmTransaction(body.signature, "confirmed");
+      return [body.signature, body.sol];
+    }
+    dripError = body.error ?? `gas drip returned ${res.status}`;
+  } catch (e) {
+    dripError = (e as Error).message;
+  }
+  try {
+    const sig = await connection.requestAirdrop(owner, 1e9);
+    await connection.confirmTransaction(sig, "confirmed");
+    return [sig, 1];
+  } catch {
+    throw new Error(`Could not get devnet SOL (${dripError}). Request some at faucet.solana.com.`);
+  }
 }
 
 // -------------------------------------------------------------- events

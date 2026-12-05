@@ -10,3 +10,4 @@ keeper/markets.json
 app/dist/
 app/public/agent-feed.json
 *.log
+keeper/price-history.json

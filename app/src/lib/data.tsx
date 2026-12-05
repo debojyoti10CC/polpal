@@ -87,12 +87,42 @@ export interface AgentFeed {
       openingFairPrice?: number;
       evidence?: { source: string; endpoint: string; fetchedAt: string }[];
       resolution?: { side: "yes" | "no"; priceUsd?: number; pointTs?: number; hash?: string; sig?: string; external?: boolean };
+      /** [ts, poolYes, fairYes, spotUsd], about every 2 minutes, recorded by the keeper. */
+      history?: [number, number, number | null, number | null][];
     }
   >;
   events?: { ts: number; kind: string; text: string; market?: string; sig?: string }[];
 }
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
+
+// ------------------------------------------------ local price samples
+// Fallback for charts when the keeper feed has no history: the pool and
+// on-chain fair price seen by this browser, kept for 24 h.
+export type HistPoint = [number, number, number | null, number | null];
+const HIST_KEY = "polylend.hist.v1";
+const local: Record<string, HistPoint[]> = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(HIST_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+})();
+function sampleLocal(mv: MarketView[], now: number) {
+  for (const m of mv) {
+    if (m.state.resolved) continue;
+    const h = (local[m.pmMarket.toBase58()] ??= []);
+    if (h.length && now - h[h.length - 1][0] < 30) continue;
+    h.push([now, m.state.price, m.fairPrice > 0n ? Number(m.fairPrice) / 1e6 : null, null]);
+    while (h.length && now - h[0][0] > 86_400) h.shift();
+  }
+  try {
+    localStorage.setItem(HIST_KEY, JSON.stringify(local));
+  } catch {
+    /* storage full or disabled: charts fall back to the feed only */
+  }
+}
+export const localHistory = (pmKey: string): HistPoint[] => local[pmKey] ?? [];
 
 function rateApr(rates: any, utilBps: number) {
   const base = Number(rates.baseBps), s1 = Number(rates.slope1Bps), s2 = Number(rates.slope2Bps);
@@ -219,6 +249,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       mv.sort((a, b) => order[a.status] - order[b.status] || a.endTs - b.endTs);
       setPool(poolView);
       setMarkets(mv);
+      sampleLocal(mv, now);
 
       if (owner) {
         const [lamports, tokenAccs, lender, loans] = await Promise.all([

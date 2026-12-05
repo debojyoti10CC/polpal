@@ -203,11 +203,45 @@ export function Skeleton({ h = 20, w = "100%" }: { h?: number; w?: number | stri
   return <div className="skeleton" style={{ height: h, width: w }} aria-hidden="true" />;
 }
 
-export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+const ICONS = {
+  markets: "M4 19V9m6 10V5m6 14v-7m4 7H2",
+  wallet: "M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zm0 0V6a2 2 0 0 1 2-2h11M16 13h.01",
+  loan: "M12 3v18M7 8h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8",
+  activity: "M3 12h4l3-8 4 16 3-8h4",
+  agent: "M12 3a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3h1V7a4 4 0 0 1 4-4zM9 14h.01M15 14h.01",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4-4",
+} as const;
+
+export function Icon({ name, size = 20 }: { name: keyof typeof ICONS; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+/** Empty state: what is missing, why, and the one action that fixes it. */
+export function Empty({
+  title,
+  children,
+  icon,
+  action,
+}: {
+  title: string;
+  children?: ReactNode;
+  icon?: keyof typeof ICONS;
+  action?: ReactNode;
+}) {
   return (
     <div className="empty">
+      {icon && (
+        <span className="empty-icon">
+          <Icon name={icon} size={22} />
+        </span>
+      )}
       <strong>{title}</strong>
       {children}
+      {action}
     </div>
   );
 }

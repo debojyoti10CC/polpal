@@ -62,6 +62,33 @@ async function computeFair(meta: MarketMeta | undefined, now: number): Promise<F
   }
 }
 
+/** Price history per market for the web app's charts: [ts, poolYes, fairYes|null, spotUsd|null]. */
+type HistPoint = [number, number, number | null, number | null];
+const HISTORY_FILE = path.join(cfg.dataDir, "price-history.json");
+const HISTORY_EVERY_SECS = 120;
+const HISTORY_MAX = 720; // 24 h at 2-minute spacing
+let history: Record<string, HistPoint[]> | null = null;
+
+function recordHistory(pmKey: string, point: HistPoint) {
+  if (!history) {
+    try {
+      history = JSON.parse(fs.readFileSync(HISTORY_FILE, "utf8"));
+    } catch {
+      history = {};
+    }
+  }
+  const h = (history![pmKey] ??= []);
+  const last = h[h.length - 1];
+  if (last && point[0] - last[0] < HISTORY_EVERY_SECS) return;
+  h.push(point);
+  if (h.length > HISTORY_MAX) h.splice(0, h.length - HISTORY_MAX);
+  try {
+    fs.writeFileSync(HISTORY_FILE, JSON.stringify(history));
+  } catch (e) {
+    log(`history write failed: ${(e as Error).message}`);
+  }
+}
+
 /**
  * Public agent feed for the web app: every registered market with the CoinGecko
  * inputs behind its fair price. Contains no secrets (the API key is a header,
@@ -83,11 +110,12 @@ function writeAgentFeed(registry: Record<string, MarketMeta>, quotes: Map<string
       marketId: meta.marketId,
       ...(meta.resolution && { resolution: meta.resolution }),
       ...(q && { spot: q.spot, fair: Number(q.fair) / 1e6, evidence: q.evidence }),
+      ...(history?.[k] && { history: history[k] }),
     };
   }
   try {
     fs.mkdirSync(path.dirname(cfg.agentFeedFile), { recursive: true });
-    fs.writeFileSync(cfg.agentFeedFile, JSON.stringify({ updatedAt: Math.floor(Date.now() / 1000), markets, events: agentEvents() }, null, 2));
+    fs.writeFileSync(cfg.agentFeedFile, JSON.stringify({ updatedAt: Math.floor(Date.now() / 1000), markets, events: agentEvents() }));
   } catch (e) {
     log(`agent feed write failed: ${(e as Error).message}`);
   }
@@ -132,6 +160,7 @@ async function tick(ctx: Ctx) {
     const oldEma = big(l.account.yesEma);
     const ema = big(l.account.priceTs) === 0n ? spot : (spot * alpha + oldEma * (10_000n - alpha)) / 10_000n;
     log(`${registry[pmKey]?.question ?? pmKey.slice(0, 8)}  pool ${fmtPct(spot)}  fair ${fmtPct(fair)}`);
+    recordHistory(pmKey, [now, state.price, quote ? Number(quote.fair) / 1e6 : null, quote?.spot ?? null]);
 
     pending.push({
       key: l.publicKey.toBase58(),
@@ -286,7 +315,7 @@ async function main() {
   const ctx = makeCtx(payer);
   log(`keeper ${payer.publicKey.toBase58()} on ${cfg.rpcUrl.replace(/api-key=[^&]+/, "api-key=***")}${cfg.dryRun ? " (dry run)" : ""}`);
   let lastTick = Math.floor(Date.now() / 1000);
-  startServer(() => lastTick);
+  startServer(() => lastTick, ctx);
   for (;;) {
     try {
       await tick(ctx);
