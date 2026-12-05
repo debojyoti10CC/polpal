@@ -1909,3 +1909,53 @@ a.card:hover {
     display: none;
   }
 }
+
+/* ===================================================== 30/70 page split */
+.split-30-70 {
+  display: grid;
+  grid-template-columns: minmax(260px, 3fr) minmax(0, 7fr);
+  gap: var(--space-9);
+  align-items: start;
+}
+.split-side {
+  position: sticky;
+  top: 84px;
+}
+.pool-panel {
+  gap: var(--space-8);
+}
+.pool-panel .stat .value {
+  font-size: var(--font-size-display-md);
+}
+.pool-rates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--color-border);
+}
+.pool-rates .stat .value {
+  font-size: var(--font-size-display-sm);
+}
+.util-bar {
+  height: 6px;
+  border-radius: var(--radius-md);
+  background: var(--color-well);
+  box-shadow: var(--shadow-well);
+  overflow: hidden;
+}
+.util-bar > span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  background: var(--color-brand);
+  border-radius: inherit;
+}
+@media (max-width: 900px) {
+  .split-30-70 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split-side {
+    position: static;
+  }
+}
