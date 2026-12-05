@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ToastProvider } from "./components/ui";
 import { WalletButton } from "./components/WalletButton";
+import { ConnectModal } from "./components/ConnectModal";
 import { config, explorerAddr } from "./lib/config";
 import { DataProvider, useData } from "./lib/data";
 import { WalletProvider } from "./lib/wallet";
@@ -124,6 +125,7 @@ export function App() {
       <WalletProvider>
         <DataProvider>
           <Shell />
+          <ConnectModal />
         </DataProvider>
       </WalletProvider>
     </ToastProvider>

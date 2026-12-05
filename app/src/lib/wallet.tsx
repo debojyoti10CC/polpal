@@ -1,10 +1,21 @@
 /**
- * Minimal wallet layer: an injected browser wallet (Phantom, Solflare, Backpack)
- * or a devnet burner keypair kept in localStorage. Both expose the same signer
+ * Wallet layer: any Wallet Standard wallet (discovered automatically), a legacy
+ * injected provider (window.phantom etc.), or a devnet burner keypair kept in
+ * localStorage. Both expose the same signer
  * interface, which is all Anchor and our transaction sender need.
  */
 import { Keypair, PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  connectStd,
+  disconnectStd,
+  getWallets,
+  onStdChange,
+  onWalletsChange,
+  startDiscovery,
+  stdSigner,
+  type StdWallet,
+} from "./wallet-standard";
 
 type AnyTx = Transaction | VersionedTransaction;
 
@@ -12,6 +23,7 @@ export interface AppWallet {
   publicKey: PublicKey;
   label: string;
   kind: "burner" | "injected";
+  icon?: string;
   signTransaction<T extends AnyTx>(tx: T): Promise<T>;
   signAllTransactions<T extends AnyTx>(txs: T[]): Promise<T[]>;
 }
@@ -80,8 +92,20 @@ function injectedWallet(name: string, p: InjectedProvider): AppWallet {
   };
 }
 
+/** A wallet the user can pick in the connect dialog. */
+export interface WalletOption {
+  name: string;
+  icon?: string;
+  source: "standard" | "injected";
+}
+
 interface WalletCtx {
   wallet: AppWallet | null;
+  /** Installed wallets, Wallet Standard first, legacy injected providers after (deduplicated by name). */
+  options: WalletOption[];
+  modalOpen: boolean;
+  openModal(): void;
+  closeModal(): void;
   connecting: boolean;
   error: string | null;
   connectBurner(): void;
@@ -97,40 +121,86 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [wallet, setWallet] = useState<AppWallet | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [std, setStd] = useState<StdWallet[]>([]);
+  const unsub = useRef<(() => void) | null>(null);
+
+  // Discover Wallet Standard wallets; they can register at any time after load.
+  useEffect(() => {
+    startDiscovery();
+    const sync = () => setStd(getWallets());
+    sync();
+    const off = onWalletsChange(sync);
+    const t = setTimeout(sync, 800);
+    return () => {
+      off();
+      clearTimeout(t);
+    };
+  }, []);
+
+  const options = useMemo<WalletOption[]>(() => {
+    const out: WalletOption[] = std.map((w) => ({ name: w.name, icon: w.icon, source: "standard" }));
+    const norm = (n: string) => n.toLowerCase().replace(/\s+wallet$/, "");
+    for (const x of INJECTED) {
+      if (x.get() && !out.some((o) => norm(o.name) === norm(x.name))) out.push({ name: x.name, source: "injected" });
+    }
+    return out;
+  }, [std]);
+
+  const useStd = useCallback(async (w: StdWallet, silent: boolean) => {
+    const acct = await connectStd(w, silent);
+    const signer = stdSigner(w, acct);
+    setWallet({ ...signer, label: w.name, kind: "injected", icon: w.icon });
+    unsub.current?.();
+    unsub.current = onStdChange(w, (accounts) => {
+      if (!accounts.length) setWallet(null);
+      else setWallet({ ...stdSigner(w, accounts[0]), label: w.name, kind: "injected", icon: w.icon });
+    });
+  }, []);
 
   const connectBurner = useCallback(() => {
     setWallet(burnerWallet(loadBurner(true)!));
     localStorage.setItem(LAST_KEY, "burner");
     setError(null);
+    setModalOpen(false);
   }, []);
 
   const connectInjected = useCallback(async (name: string) => {
-    const entry = INJECTED.find((x) => x.name === name);
-    const p = entry?.get();
-    if (!p) {
+    const sw = getWallets().find((w) => w.name === name);
+    const p = sw ? null : INJECTED.find((x) => x.name === name)?.get();
+    if (!sw && !p) {
       setError(`${name} is not installed in this browser.`);
       return;
     }
     setConnecting(true);
     setError(null);
     try {
-      await p.connect();
-      if (!p.publicKey) throw new Error("wallet returned no public key");
-      setWallet(injectedWallet(name, p));
+      if (sw) await useStd(sw, false);
+      else {
+        await p!.connect();
+        if (!p!.publicKey) throw new Error("wallet returned no public key");
+        setWallet(injectedWallet(name, p!));
+      }
       localStorage.setItem(LAST_KEY, name);
+      setModalOpen(false);
     } catch (e) {
       setError(`Could not connect ${name}: ${(e as Error).message}`);
     } finally {
       setConnecting(false);
     }
-  }, []);
+  }, [useStd]);
 
   const disconnect = useCallback(() => {
     const last = localStorage.getItem(LAST_KEY);
-    INJECTED.find((x) => x.name === last)
-      ?.get()
-      ?.disconnect?.()
-      .catch(() => {});
+    unsub.current?.();
+    unsub.current = null;
+    const sw = getWallets().find((w) => w.name === last);
+    if (sw) disconnectStd(sw).catch(() => {});
+    else
+      INJECTED.find((x) => x.name === last)
+        ?.get()
+        ?.disconnect?.()
+        .catch(() => {});
     localStorage.removeItem(LAST_KEY);
     setWallet(null);
   }, []);
@@ -142,18 +212,36 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const kp = loadBurner(false);
       if (kp) setWallet(burnerWallet(kp));
     } else if (last) {
+      const sw = getWallets().find((w) => w.name === last);
+      if (sw) {
+        useStd(sw, true).catch(() => {});
+        return;
+      }
       const p = INJECTED.find((x) => x.name === last)?.get() as any;
       p?.connect?.({ onlyIfTrusted: true })
         .then(() => p.publicKey && setWallet(injectedWallet(last, p)))
         .catch(() => {});
     }
-  }, []);
+    // Re-run once Wallet Standard wallets have registered.
+  }, [std.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const burnerSecret = useCallback(() => localStorage.getItem(BURNER_KEY), []);
 
   const value = useMemo(
-    () => ({ wallet, connecting, error, connectBurner, connectInjected, disconnect, burnerSecret }),
-    [wallet, connecting, error, connectBurner, connectInjected, disconnect, burnerSecret],
+    () => ({
+      wallet,
+      options,
+      modalOpen,
+      openModal: () => setModalOpen(true),
+      closeModal: () => setModalOpen(false),
+      connecting,
+      error,
+      connectBurner,
+      connectInjected,
+      disconnect,
+      burnerSecret,
+    }),
+    [wallet, options, modalOpen, connecting, error, connectBurner, connectInjected, disconnect, burnerSecret],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

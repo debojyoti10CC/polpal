@@ -827,9 +827,14 @@ ul.list {
   margin: 0;
   padding: 0;
 }
+/* Cards that are lists keep the card's inner padding (ul.list resets it to 0). */
+ul.list.card,
 .list.card {
-  padding-top: var(--space-2);
-  padding-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-8);
+}
+.list > li.spread,
+.list > li .row {
+  gap: var(--space-6);
 }
 
 /* =============================================================== empty */
@@ -1507,9 +1512,6 @@ footer.foot a {
     flex-wrap: wrap;
   }
 }
-.agent-markets {
-  padding: 0 var(--space-8);
-}
 .decisions {
   display: flex;
   flex-direction: column;
@@ -1683,4 +1685,98 @@ footer.foot a {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+}
+
+/* ============================================================ connect modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--space-8);
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+}
+.modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: min(420px, 100%);
+  max-height: calc(100vh - var(--space-10));
+  overflow-y: auto;
+  padding: var(--space-8);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-pop);
+}
+.modal h2 {
+  margin: 0;
+}
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-display-sm);
+  line-height: 1;
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+.wallet-opt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-xl);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--motion-duration-fast) var(--ease), border-color var(--motion-duration-fast) var(--ease);
+}
+.wallet-opt:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-hover);
+}
+.wallet-opt:focus-visible,
+.icon-btn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.wallet-opt:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.wallet-opt img {
+  border-radius: var(--radius-xs);
+  flex: none;
+}
+.wallet-opt.small {
+  min-height: 40px;
+  font-size: var(--font-size-md);
+}
+.wallet-opt-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wallet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--space-3);
 }
