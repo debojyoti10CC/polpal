@@ -2001,3 +2001,222 @@ a.card:hover {
     position: static;
   }
 }
+
+/* ======================================================== market detail */
+.market-switcher {
+  display: flex;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+  padding: var(--space-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel-bottom);
+  box-shadow: var(--shadow-well);
+}
+.switch-all,
+.switch-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  flex: none;
+  padding: var(--space-3) var(--space-6);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  transition: background var(--motion-duration-fast);
+}
+.switch-all {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-2xl);
+}
+.switch-item {
+  min-width: 200px;
+}
+.switch-item .coin {
+  width: 28px;
+  height: 28px;
+}
+.switch-item:hover,
+.switch-all:hover {
+  background: var(--color-surface-hover);
+}
+.switch-item[aria-current="page"] {
+  background: var(--color-chip-active);
+  box-shadow: var(--shadow-chip);
+}
+.switch-pct {
+  margin-left: auto;
+  font-size: var(--font-size-2xl);
+}
+
+.market-layout {
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: var(--space-8);
+}
+
+/* Big outcome choice cards */
+.action-panel {
+  gap: var(--space-8);
+}
+.action-panel .outcomes {
+  gap: var(--space-4);
+}
+.action-panel .outcomes button {
+  --tone: var(--color-status-yes);
+  --tone-rgb: 52, 211, 153;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 128px;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, rgba(var(--tone-rgb), 0.08), rgba(var(--tone-rgb), 0.02));
+  box-shadow: var(--shadow-well);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+.action-panel .outcomes button.no {
+  --tone: var(--color-status-no);
+  --tone-rgb: 251, 113, 133;
+}
+.action-panel .outcomes button:hover {
+  border-color: rgba(var(--tone-rgb), 0.5);
+}
+.action-panel .outcomes button[aria-checked="true"] {
+  border-color: var(--tone);
+  background: linear-gradient(180deg, rgba(var(--tone-rgb), 0.32), rgba(var(--tone-rgb), 0.1));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 1px rgba(var(--tone-rgb), 0.35),
+    0 12px 32px -12px rgba(var(--tone-rgb), 0.55);
+  color: var(--color-text-primary);
+}
+.outcome-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(var(--tone-rgb), 0.18);
+  color: var(--tone);
+  font-size: 18px;
+}
+.action-panel .outcomes button[aria-checked="true"] .outcome-icon {
+  background: var(--tone);
+  color: var(--color-text-inverse);
+}
+.outcome-name {
+  font-size: var(--font-size-display-sm);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text-primary);
+}
+.outcome-name .num {
+  font-size: var(--font-size-xl);
+  color: var(--tone);
+}
+.outcome-sub {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-base);
+  color: var(--tone);
+}
+
+/* Action tabs as a pill switch */
+.action-panel .tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+  gap: 2px;
+  border: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-panel-bottom);
+  box-shadow: var(--shadow-well);
+}
+.action-panel .tabs button {
+  min-height: 34px;
+  border-radius: var(--radius-md);
+}
+.action-panel .tabs button[aria-selected="true"] {
+  background: var(--color-chip-active);
+  box-shadow: var(--shadow-chip);
+  color: var(--color-text-primary);
+}
+.action-panel .tabs button[aria-selected="true"]::after {
+  display: none;
+}
+
+/* One clear call to action */
+.action-panel .btn.primary {
+  width: 100%;
+  min-height: 52px;
+  border-radius: var(--radius-md);
+  --btn-bg: var(--color-text-primary);
+  --btn-fg: var(--color-text-inverse);
+  box-shadow: 0 10px 30px -12px rgba(255, 255, 255, 0.35);
+  font-size: var(--btn-font-size-lg);
+}
+.action-panel .btn.primary:hover:not(:disabled) {
+  --btn-bg: #ffffff;
+}
+
+/* Amount presets */
+.presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.preset {
+  min-height: 36px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-well);
+  box-shadow: var(--shadow-well);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-strong);
+  cursor: pointer;
+}
+.preset:hover:not(:disabled) {
+  border-color: var(--color-border-hover);
+}
+.preset[aria-pressed="true"] {
+  background: var(--color-chip-active);
+  border-color: var(--color-text-tertiary);
+  box-shadow: var(--shadow-chip);
+}
+.preset:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.preset:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Chart marker lines (liquidation point, fair value) */
+.chart .marker line {
+  stroke: var(--color-text-tertiary);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.chart .marker text {
+  fill: var(--color-text-secondary);
+  font-size: 11px;
+}
+.chart .marker.no line {
+  stroke: var(--color-status-no);
+}
+.chart .marker.no text {
+  fill: var(--color-status-no);
+}
+@media (max-width: 960px) {
+  .switch-item {
+    min-width: 170px;
+  }
+}

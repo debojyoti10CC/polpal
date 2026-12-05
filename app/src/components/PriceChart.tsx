@@ -16,7 +16,14 @@ const time = (ts: number) => new Date(ts * 1000).toLocaleTimeString("en-US", { h
  * (one point every ~2 min) and falls back to samples this browser has seen.
  * The gap between the two lines is what the divergence guard watches.
  */
-export function PriceChart({ m }: { m: MarketView }) {
+export interface ChartMarker {
+  /** YES probability, 0..1. */
+  value: number;
+  label: string;
+  tone: "yes" | "no" | "warn" | "muted";
+}
+
+export function PriceChart({ m, markers = [] }: { m: MarketView; markers?: ChartMarker[] }) {
   const { agent } = useData();
   const key = m.pmMarket.toBase58();
   const [range, setRange] = useState<Range>("all");
@@ -138,6 +145,14 @@ export function PriceChart({ m }: { m: MarketView }) {
             <text key={i} x={x(t)} y={H - 6} textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"} className="axis">
               {time(t)}
             </text>
+          ))}
+          {markers.map((mk) => (
+            <g key={mk.label} className={`marker ${mk.tone}`}>
+              <line x1={PAD.l} x2={W - PAD.r} y1={y(mk.value)} y2={y(mk.value)} />
+              <text x={PAD.l + 6} y={y(mk.value) - 5}>
+                {mk.label} {pctNum(mk.value, 1)}
+              </text>
+            </g>
           ))}
           <path d={area} fill="url(#poolFill)" />
           {fair && <path d={fair} className="line fair" />}

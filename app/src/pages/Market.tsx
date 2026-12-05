@@ -1,6 +1,6 @@
 import type { SwapDirection } from "@pm-amm/sdk";
 import { useEffect, useMemo, useState } from "react";
-import { PriceChart } from "../components/PriceChart";
+import { PriceChart, type ChartMarker } from "../components/PriceChart";
 import { AgentAvatar, DecisionCard, GuardianCard } from "../components/agent";
 import { Coin, GuardBadges, StatusBadge, timeLeft } from "../components/market";
 import { AmountInput, Button, Empty, HealthBar, ProbBar, Segmented, Skeleton, useToast } from "../components/ui";
@@ -66,6 +66,12 @@ export function MarketPage({ id }: { id: string }) {
   const mine = new Set((user?.loans ?? []).map((l) => l.address.toBase58()));
   const myAlerts = (agent?.guardian ?? []).filter((a) => mine.has(a.loan));
   const ref: MarketRef = { pmMarket: m.pmMarket, listed: m.listed, pm: m.pm };
+  const switchable = markets.filter((x) => x.status !== "resolved" || x.pmMarket.equals(m.pmMarket));
+  const markers: ChartMarker[] = loans
+    .filter((l) => l.liqYesPrice !== null)
+    .map((l) => ({ value: Number(l.liqYesPrice) / 1e6, label: `${sideName(l.side)} loan liquidation`, tone: "no" as const }));
+  if (m.fairPrice > 0n) markers.push({ value: Number(m.fairPrice) / 1e6, label: "Fair", tone: "muted" });
+  const strike = meta?.strike;
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "trade", label: "Trade" },
@@ -75,10 +81,25 @@ export function MarketPage({ id }: { id: string }) {
 
   return (
     <>
-      <a href="#/markets" className="small muted" style={{ textDecoration: "none" }}>
-        ← All markets
-      </a>
-      <header className="market-head" style={{ marginTop: "var(--space-4)" }}>
+      <nav className="market-switcher" aria-label="Switch market">
+        <a href="#/markets" className="switch-all" aria-label="All markets">
+          ←
+        </a>
+        {switchable.map((x) => {
+          const k = x.pmMarket.toBase58();
+          return (
+            <a key={k} href={`#/market/${k}`} className="switch-item" aria-current={k === pmKey ? "page" : undefined}>
+              <Coin name={x.name} />
+              <span className="stack" style={{ gap: 0, minWidth: 0 }}>
+                <strong className="small truncate">{x.name.split(" ")[0]}</strong>
+                <span className="xs muted truncate">{timeLeft(x)}</span>
+              </span>
+              <span className={`num switch-pct ${x.state.price >= 0.5 ? "yes" : "no"}`}>{pctNum(x.state.price, 0)}</span>
+            </a>
+          );
+        })}
+      </nav>
+      <header className="market-head">
         <Coin name={m.name} large />
         <div className="stack" style={{ gap: "var(--space-2)", flex: 1 }}>
           <h1 className="break">{m.name}</h1>
@@ -115,7 +136,7 @@ export function MarketPage({ id }: { id: string }) {
             <h3 id="chart-h" className="sr-only">
               Price history
             </h3>
-            <PriceChart m={m} />
+            <PriceChart m={m} markers={markers} />
           </section>
           <PricePanel m={m} />
           {meta && (
@@ -175,7 +196,7 @@ export function MarketPage({ id }: { id: string }) {
         </div>
 
         <aside className="stack" style={{ gap: "var(--space-5)" }}>
-          <section className="card stack" aria-label="Actions" style={{ gap: "var(--space-5)" }}>
+          <section className="card stack action-panel" aria-label="Actions">
             <div
               className="tabs"
               role="tablist"
@@ -217,8 +238,20 @@ export function MarketPage({ id }: { id: string }) {
                   }}
                   tabIndex={side === s ? 0 : -1}
                 >
-                  <span>{s === "yes" ? "Yes" : "No"}</span>
-                  <span className="num">{((s === "yes" ? m.state.price : 1 - m.state.price) * 100).toFixed(1)}¢</span>
+                  <span className="outcome-icon" aria-hidden="true">
+                    {s === "yes" ? "↗" : "↘"}
+                  </span>
+                  <span className="outcome-name">
+                    {s === "yes" ? "Yes" : "No"}{" "}
+                    <span className="num">{((s === "yes" ? m.state.price : 1 - m.state.price) * 100).toFixed(1)}¢</span>
+                  </span>
+                  <span className="outcome-sub">
+                    {strike !== undefined
+                      ? `${s === "yes" ? "Ends above" : "Ends below"} $${strike.toLocaleString("en-US")}`
+                      : s === "yes"
+                        ? "Event happens"
+                        : "Event does not happen"}
+                  </span>
                 </button>
               ))}
             </div>
@@ -397,6 +430,7 @@ function TradeForm({ m, mref, side }: { m: MarketView; mref: MarketRef; side: Si
         onChange={setAmount}
         max={wallet ? human(balance) : undefined}
         maxLabel="Balance"
+        presets={mode === "buy" ? [10, 50, 100, 250] : undefined}
         error={err}
         disabled={!tradable}
       />
@@ -720,7 +754,16 @@ function BuyStep({ m, mref, side }: { m: MarketView; mref: MarketRef; side: Side
   return (
     <>
       <p className="small muted">Buy {S} tokens to use as collateral.</p>
-      <AmountInput label="Spend" unit="mUSDC" value={amount} onChange={setAmount} max={human(bal)} maxLabel="Balance" error={err} />
+      <AmountInput
+        label="Spend"
+        unit="mUSDC"
+        value={amount}
+        onChange={setAmount}
+        max={human(bal)}
+        maxLabel="Balance"
+        presets={[10, 50, 100, 250]}
+        error={err}
+      />
       {quote && est && (
         <dl className="kv">
           <dt>You get (est.)</dt>

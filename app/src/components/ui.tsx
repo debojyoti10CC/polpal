@@ -38,9 +38,11 @@ interface AmountInputProps {
   error?: string | null;
   hint?: ReactNode;
   disabled?: boolean;
+  /** Quick amounts shown as chips under the input. */
+  presets?: number[];
 }
 
-export function AmountInput({ label, value, onChange, unit, max, maxLabel = "Max", error, hint, disabled }: AmountInputProps) {
+export function AmountInput({ label, value, onChange, unit, max, maxLabel = "Max", error, hint, disabled, presets }: AmountInputProps) {
   const id = useId();
   const errId = `${id}-err`;
   const hintId = `${id}-hint`;
@@ -83,6 +85,22 @@ export function AmountInput({ label, value, onChange, unit, max, maxLabel = "Max
           </Button>
         )}
       </div>
+      {presets && presets.length > 0 && (
+        <div className="presets" role="group" aria-label={`Quick ${label.toLowerCase()} amounts`}>
+          {presets.map((p) => (
+            <button
+              key={p}
+              type="button"
+              className="preset"
+              aria-pressed={Number(value) === p}
+              disabled={disabled || (max !== undefined && p > max)}
+              onClick={() => onChange(String(p))}
+            >
+              {p.toLocaleString("en-US")}
+            </button>
+          ))}
+        </div>
+      )}
       {error ? (
         <span id={errId} className="error" role="alert">
           {error}
