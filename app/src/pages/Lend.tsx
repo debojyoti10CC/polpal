@@ -35,11 +35,8 @@ export function LendPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Lend USDC</h1>
-        <p>
-          Supply mUSDC to the pool and earn interest paid by borrowers. Every loan is backed by outcome tokens valued
-          conservatively and liquidated below health 1.0; a 10% reserve factor builds a buffer against bad debt.
-        </p>
+        <h1>Lend</h1>
+        <p>Supply mUSDC, earn borrower interest.</p>
       </div>
       <div className="grid grid-2">
         <section className="card stack" aria-labelledby="pool-stats">
@@ -58,10 +55,6 @@ export function LendPage() {
           ) : (
             <p className="muted">Pool not found.</p>
           )}
-          <p className="xs muted">
-            Rate model: 2% base, rising 18 points up to 80% utilization, then 150 points more to 100%. Protocol reserves: $
-            {pool ? usdc(pool.reserves) : "—"}.
-          </p>
         </section>
 
         <section className="card stack" aria-labelledby="lend-form">
@@ -112,7 +105,7 @@ export function LendPage() {
           >
             {!wallet ? "Connect a wallet to lend" : mode === "deposit" ? "Deposit mUSDC" : "Withdraw mUSDC"}
           </Button>
-          {!wallet && <p className="xs muted">Need test funds? Connect, then use “Get 1,000 test mUSDC” in the wallet menu.</p>}
+          {!wallet && <p className="xs muted">Free test mUSDC in the wallet menu.</p>}
         </section>
       </div>
     </>

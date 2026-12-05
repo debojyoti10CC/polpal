@@ -11,12 +11,12 @@ const evidenceUrl = (pm: string) =>
   /^https?:/.test(config.agentFeedUrl) ? config.agentFeedUrl.replace(/agent-feed\.json$/, `evidence/${pm}.json`) : null;
 
 const LOOP = [
-  ["Screen", "Ranks long-tail Solana-ecosystem tokens and core assets from CoinGecko /coins/markets, filtering stablecoins, wrapped and staked assets."],
-  ["Price", "Measures 30-day volatility, sets the strike near 50% fair odds and seeds a pm-AMM pool at the fair price."],
-  ["Tier", "Chooses max LTV, liquidation threshold and debt ceiling from volatility and 24h volume."],
-  ["Guard", "Every ~20 s pushes pool and CoinGecko fair prices on-chain and pauses new risk when they diverge."],
-  ["Protect", "Turns each loan's liquidation point into an asset price, warns before it is hit, and liquidates below health 1.0."],
-  ["Settle", "Resolves from the first CoinGecko price after expiry, with a SHA-256 evidence hash in the same transaction."],
+  ["Screen", "Picks liquid long-tail tokens"],
+  ["Price", "Strike at ~50% odds"],
+  ["Tier", "LTV from volatility"],
+  ["Guard", "Fair price on-chain, 20 s"],
+  ["Protect", "Warns before liquidation"],
+  ["Settle", "CoinGecko price + hash"],
 ] as const;
 
 const FILTERS: { id: string; label: string; kinds: Decision["kind"][] }[] = [
@@ -46,11 +46,7 @@ export function AgentPage() {
         <AgentAvatar size={56} />
         <div className="stack" style={{ gap: "var(--space-2)", flex: 1, minWidth: 0 }}>
           <h1>Rugo market agent</h1>
-          <p className="muted" style={{ maxWidth: "70ch" }}>
-            Opens, prices, guards and settles crypto price markets on Solana from CoinGecko data. Every action below is a
-            decision record: the inputs it used, where each number came from, the rule it applied and the transaction it
-            sent.
-          </p>
+          <p className="muted">Creates, prices, guards and settles markets from CoinGecko data.</p>
         </div>
         {agent && (
           <span className={`badge ${online ? "yes" : "warn"}`}>
@@ -90,10 +86,7 @@ export function AgentPage() {
           <Skeleton h={240} />
         ) : (
           <Empty icon="agent" title="Agent feed unavailable">
-            <span className="small muted">
-              The keeper publishes this feed while it runs. Markets and loans still work on-chain; only the agent's
-              reasoning and log are missing. Operators: run npm run keeper in keeper/.
-            </span>
+            <span className="small muted">Markets and loans still work.</span>
           </Empty>
         )
       ) : (
@@ -111,7 +104,7 @@ export function AgentPage() {
             </div>
             {shown.length === 0 ? (
               <Empty icon="agent" title="No decisions yet">
-                <span className="small muted">The agent records a decision on its next scout run, guard change or resolution.</span>
+                <span className="small muted">Nothing recorded yet.</span>
               </Empty>
             ) : (
               <div className="decisions">
@@ -135,7 +128,7 @@ export function AgentPage() {
             <section aria-labelledby="mk-h" className="stack">
               <h2 id="mk-h">Markets it runs</h2>
               {entries.length === 0 ? (
-                <p className="small muted">The agent opens its first market on the next scout run.</p>
+                <p className="small muted">None yet.</p>
               ) : (
                 <ul className="list card agent-markets">
                   {entries

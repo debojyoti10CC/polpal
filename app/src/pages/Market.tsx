@@ -169,10 +169,6 @@ export function MarketPage({ id }: { id: string }) {
               {myAlerts.map((a) => (
                 <GuardianCard key={a.loan} a={a} showOwner={false} />
               ))}
-              <p className="xs muted">
-                Fair value = Φ((ln(S/K) − σ²T/2) / (σ√T)): the probability that the price ends above the strike under a
-                lognormal model. Resolution uses the first CoinGecko data point at or after the end time.
-              </p>
             </section>
           )}
           <RiskPanel m={m} />
@@ -269,10 +265,6 @@ function PricePanel({ m }: { m: MarketView }) {
           </span>
         </div>
       </div>
-      <p className="xs muted">
-        YES collateral uses the lowest of the three; NO uses one minus the highest. When pool and fair value differ by more
-        than the limit, new borrows and collateral withdrawals pause.
-      </p>
     </section>
   );
 }
@@ -575,10 +567,7 @@ function BorrowForm({
               ? "Lock collateral"
               : "Borrow"}
       </Button>
-      <p className="xs muted">
-        Liquidation happens below health 1.0: a keeper repays part of your debt and takes collateral worth{" "}
-        {bps(m.params.liqBonusBps)} more. Near expiry, all loans close.
-      </p>
+      <p className="xs muted">Liquidated below health 1.0. All loans close near expiry.</p>
     </>
   );
 }
@@ -698,9 +687,7 @@ function BuyStep({ m, mref, side }: { m: MarketView; mref: MarketRef; side: Side
     };
     return (
       <div className="stack">
-        <p className="small">
-          First, fund this wallet with test money: devnet SOL pays network fees and mUSDC buys {S} tokens. Both are free.
-        </p>
+        <p className="small">Get free test funds first.</p>
         <ul className="checklist">
           <li data-state={needSol ? "current" : "done"}>
             <span className="dot num">{needSol ? "a" : "✓"}</span>
@@ -732,9 +719,7 @@ function BuyStep({ m, mref, side }: { m: MarketView; mref: MarketRef; side: Side
   const err = raw > bal ? "Not enough mUSDC." : null;
   return (
     <>
-      <p className="small muted">
-        Step 1: buy {S} tokens. They pay 1 mUSDC each if the market resolves {S}; until then you can borrow against them.
-      </p>
+      <p className="small muted">Buy {S} tokens to use as collateral.</p>
       <AmountInput label="Spend" unit="mUSDC" value={amount} onChange={setAmount} max={human(bal)} maxLabel="Balance" error={err} />
       {quote && est && (
         <dl className="kv">

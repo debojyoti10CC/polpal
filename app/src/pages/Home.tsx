@@ -3,30 +3,12 @@ import { MarketCard } from "../components/market";
 import { Button, Empty, Skeleton, Stat, useToast } from "../components/ui";
 import { airdropSol, claimFaucet, explainError } from "../lib/client";
 import { useData } from "../lib/data";
-import { ago, pctNum, usdc } from "../lib/format";
-import { INJECTED, useWallet } from "../lib/wallet";
-
-const HOW = [
-  {
-    n: "01",
-    t: "Pick a side",
-    d: "Buy YES or NO on a crypto price question, priced by a pm-AMM pool. The agent creates fresh markets from CoinGecko data.",
-  },
-  {
-    n: "02",
-    t: "Borrow against it",
-    d: "Lock your outcome tokens and borrow up to 40% of their value in USDC, without selling your position.",
-  },
-  {
-    n: "03",
-    t: "Stay protected",
-    d: "Collateral is valued at the lowest of pool price, moving average and CoinGecko fair value, so pool manipulation cannot inflate it.",
-  },
-];
+import { pctNum, usdc } from "../lib/format";
+import { useWallet } from "../lib/wallet";
 
 export function HomePage() {
   const { pool, markets, user, agent, loading, refresh } = useData();
-  const { wallet, connectBurner, connectInjected } = useWallet();
+  const { wallet, connectBurner, openModal } = useWallet();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const now = Math.floor(Date.now() / 1000);
@@ -39,7 +21,6 @@ export function HomePage() {
     markets.some((m) => (user.tokens.get(m.pm.yesMint.toBase58()) ?? 0n) > 0n || (user.tokens.get(m.pm.noMint.toBase58()) ?? 0n) > 0n);
   const hasLoan = !!user?.loans.some((l) => l.health.debt > 0n);
   const funded = !!user && user.usdc > 0n && user.sol > 0.01;
-  const injected = INJECTED.find((x) => x.get());
   const agentOnline = agent && now - agent.updatedAt < 120;
 
   const act = async (key: string, fn: () => Promise<string>) => {
@@ -57,24 +38,22 @@ export function HomePage() {
   const steps = [
     {
       title: "Connect a wallet",
-      body: "Phantom, Solflare or Backpack on devnet, or a one-click burner wallet kept in this browser.",
+      body: "Any Solana wallet on devnet, or a burner.",
       done: !!wallet,
       action: (
         <div className="row">
-          {injected && (
-            <Button size="small" variant="primary" onClick={() => connectInjected(injected.name)}>
-              {injected.name}
-            </Button>
-          )}
-          <Button size="small" variant={injected ? "secondary" : "primary"} onClick={connectBurner}>
-            Burner wallet
+          <Button size="small" variant="primary" onClick={openModal}>
+            Connect
+          </Button>
+          <Button size="small" onClick={connectBurner}>
+            Burner
           </Button>
         </div>
       ),
     },
     {
       title: "Get test funds",
-      body: "Free devnet SOL for network fees and 1,000 mUSDC to trade with.",
+      body: "Free devnet SOL and 1,000 mUSDC.",
       done: funded,
       action: (
         <div className="row">
@@ -110,7 +89,7 @@ export function HomePage() {
     },
     {
       title: "Buy an outcome",
-      body: "Open a market and buy YES or NO. The guided Borrow tab walks you through it.",
+      body: "Buy YES or NO on any market.",
       done: holdsOutcome || hasLoan,
       action: firstMarket ? (
         <a className="btn small primary" href={`#/market/${firstMarket.pmMarket.toBase58()}`}>
@@ -124,7 +103,7 @@ export function HomePage() {
     },
     {
       title: "Borrow USDC",
-      body: "Lock the tokens and borrow. Watch the health factor; below 1.0 the agent liquidates.",
+      body: "Lock your tokens, borrow USDC.",
       done: hasLoan,
       action: hasLoan ? (
         <a className="btn small" href="#/portfolio">
@@ -143,10 +122,7 @@ export function HomePage() {
           <h1 id="hero-h">
             Borrow against your <span className="grad">predictions</span>
           </h1>
-          <p>
-            Keep your YES or NO position and borrow USDC against it. An autonomous agent prices, guards and settles every
-            market from CoinGecko data.
-          </p>
+          <p>Keep your YES/NO position. Borrow USDC against it.</p>
           <div className="row" style={{ gap: "var(--space-3)" }}>
             <a className="btn primary large" href={firstMarket ? `#/market/${firstMarket.pmMarket.toBase58()}` : "#/markets"}>
               Start borrowing
@@ -155,7 +131,6 @@ export function HomePage() {
               Earn as a lender
             </a>
           </div>
-          <span className="xs muted">Built on pm-AMM · Prices by CoinGecko · Free test funds</span>
         </div>
 
         <div className="hero-visual">
@@ -203,20 +178,6 @@ export function HomePage() {
         )}
       </section>
 
-      <section aria-labelledby="how-h" style={{ marginBottom: "var(--space-10)" }}>
-        <div className="section-head">
-          <h2 id="how-h">How it works</h2>
-        </div>
-        <div className="grid grid-3">
-          {HOW.map((h) => (
-            <div key={h.n} className="card stack how">
-              <span className="step-n">{h.n}</span>
-              <h2>{h.t}</h2>
-              <p className="small muted">{h.d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
 
       <section aria-labelledby="feat-h" style={{ marginBottom: "var(--space-10)" }}>
         <div className="section-head">
@@ -241,7 +202,7 @@ export function HomePage() {
               </a>
             }
           >
-            <span className="small">The agent opens a new CoinGecko-priced market whenever fewer than three are live.</span>
+            <span className="small">New markets open automatically.</span>
           </Empty>
         ) : (
           <div className="grid grid-3">
@@ -252,38 +213,6 @@ export function HomePage() {
         )}
       </section>
 
-      <section aria-labelledby="agent-h" className="card stack">
-        <div className="spread">
-          <h2 id="agent-h">Market agent</h2>
-          {agent && (
-            <span className={`badge ${agentOnline ? "yes" : "warn"}`}>
-              {agentOnline ? "Online" : "Idle"} · {ago(now - agent.updatedAt)}
-            </span>
-          )}
-        </div>
-        <p className="small muted">
-          Creates markets with a strike near 50% fair odds, pushes pool and CoinGecko prices on-chain every ~20 s,
-          liquidates unsafe loans, and resolves each market with a SHA-256 evidence hash written in the same transaction.
-        </p>
-        {agent?.events?.length ? (
-          <ul className="list">
-            {[...agent.events]
-              .reverse()
-              .slice(0, 4)
-              .map((e, i) => (
-                <li key={i} className="spread">
-                  <span className={`small break ${e.kind === "resolved" ? "yes" : e.kind === "error" ? "warn" : ""}`}>{e.text}</span>
-                  <span className="xs muted" style={{ whiteSpace: "nowrap" }}>
-                    {ago(now - e.ts)}
-                  </span>
-                </li>
-              ))}
-          </ul>
-        ) : null}
-        <a className="small" href="#/agent">
-          Open the agent page →
-        </a>
-      </section>
     </>
   );
 }

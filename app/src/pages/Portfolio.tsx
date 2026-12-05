@@ -14,7 +14,7 @@ export function PortfolioPage() {
   if (!wallet) {
     return (
       <Empty icon="wallet" title="Connect a wallet to see your portfolio" action={<ConnectActions />}>
-        <span className="small">Your loans, outcome tokens and lending position show up here. Browser wallets must be on devnet.</span>
+        <span className="small">Connect to see your loans and tokens.</span>
       </Empty>
     );
   }
@@ -64,7 +64,7 @@ export function PortfolioPage() {
                 </a>
               }
             >
-              <span className="small">Each market's Borrow tab walks you through buying, locking and borrowing in three steps.</span>
+              
             </Empty>
           ) : (
             user.loans.map((l) => (
@@ -90,7 +90,7 @@ export function PortfolioPage() {
                 </a>
               }
             >
-              <span className="small">Buy YES or NO on a market to use it as collateral.</span>
+              
             </Empty>
           ) : (
             <ul className="list card">

@@ -75,7 +75,6 @@ export function ActivityPage() {
     <>
       <div className="page-head">
         <h1>Activity</h1>
-        <p>Borrows, repayments and liquidations, read from Rugo Markets (PolyLend program) events on devnet.</p>
       </div>
       <div className="spread" style={{ marginBottom: "var(--space-4)" }}>
         <label className="row small">
@@ -103,7 +102,7 @@ export function ActivityPage() {
             </a>
           }
         >
-          <span className="small">Borrows, repayments, deposits and liquidations appear here as they land on-chain.</span>
+          
         </Empty>
       ) : (
         <ul className="list card">

@@ -11,13 +11,7 @@ export function MarketsPage() {
   return (
     <>
       <div className="page-head">
-        <span className="eyebrow">Markets</span>
-        <h1>Borrow against your predictions</h1>
-        <p>
-          Lock YES or NO tokens from pm-AMM prediction markets and borrow USDC against them. Collateral is valued at the lowest
-          of the pool price, its moving average and a CoinGecko-derived fair value, so a manipulated pool cannot inflate it.
-          Loans below health 1.0 are liquidated by a keeper.
-        </p>
+        <h1>Markets</h1>
       </div>
 
       <section aria-labelledby="pool-h" style={{ marginBottom: "var(--space-9)" }}>
@@ -63,10 +57,7 @@ export function MarketsPage() {
               </a>
             }
           >
-            <span className="small">
-              The agent opens a new CoinGecko-priced market whenever fewer than three are live. Resolved markets stay listed
-              below.
-            </span>
+            <span className="small">New markets open automatically.</span>
           </Empty>
         ) : (
           <div className="grid grid-3">
