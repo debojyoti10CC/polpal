@@ -1843,8 +1843,11 @@ a.market-card:active .odd {
   padding: 6px 16px;
   border-radius: var(--radius-md);
 }
-.nav a:hover {
-  background: var(--color-surface-hover);
+.nav a:hover,
+.nav a:focus-visible {
+  color: var(--color-text-primary);
+  background: var(--color-chip-active);
+  box-shadow: var(--shadow-chip);
 }
 .nav a[aria-current="page"] {
   background: var(--color-chip-active);

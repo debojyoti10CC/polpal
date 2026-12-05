@@ -458,9 +458,61 @@ pub mod polylend {
         Ok(())
     }
 
+    /// Redeem all resolved collateral and escrowed outcomes, repaying debt before
+    /// leaving any surplus in the owner's backing account. No price/oracle needed.
+    pub fn settle_resolved_loan(mut ctx: Context<SettleResolvedLoan>) -> Result<()> {
+        let a = &mut ctx.accounts;
+        let view = PmMarketView::load(&a.pm_market)?;
+        require!(view.resolved, LendError::NotBadDebt);
+        a.pool.accrue(Clock::get()?.unix_timestamp)?;
+        let amount = a.loan.collateral;
+        let destination = if a.loan.side == SIDE_YES { &a.user_yes } else { &a.user_no };
+        if amount > 0 {
+            transfer_collateral_out(&a.listed_market, &a.collateral_vault, destination, &a.token_program, amount)?;
+        }
+        a.loan.collateral = 0;
+        a.user_yes.reload()?;
+        a.user_no.reload()?;
+        let before = a.user_usdc.amount;
+        if a.user_yes.amount > 0 || a.user_no.amount > 0 {
+            // pm-AMM claim burns BOTH complete balances and closes outcome accounts.
+            let mut data = vec![161, 215, 24, 59, 14, 236, 242, 221];
+            data.extend_from_slice(&0u64.to_le_bytes());
+            let mut infos = vec![a.owner.to_account_info(), a.pm_market.to_account_info(), a.usdc_mint.to_account_info(),
+                a.yes_mint.to_account_info(), a.no_mint.to_account_info(), a.pm_vault.to_account_info(),
+                a.user_yes.to_account_info(), a.user_no.to_account_info(), a.user_usdc.to_account_info(), a.token_program.to_account_info()];
+            let metas = infos.iter().enumerate().map(|(i, info)| {
+                if i == 1 || i == 2 || i == 9 { anchor_lang::solana_program::instruction::AccountMeta::new_readonly(*info.key, false) }
+                else { anchor_lang::solana_program::instruction::AccountMeta::new(*info.key, i == 0) }
+            }).collect();
+            infos.push(a.pm_program.to_account_info());
+            anchor_lang::solana_program::program::invoke(&anchor_lang::solana_program::instruction::Instruction {
+                program_id: pm_amm::PM_AMM_PROGRAM_ID, accounts: metas, data,
+            }, &infos)?;
+        }
+        a.user_usdc.reload()?;
+        let payout = a.user_usdc.amount.checked_sub(before).ok_or(LendError::MathOverflow)?;
+        let debt = debt_from_shares(a.loan.debt_shares, a.pool.borrow_index)?;
+        if payout > 0 && debt > 0 {
+            let (paid, burned) = repay_amounts(payout, debt, a.loan.debt_shares, a.pool.borrow_index)?;
+            token::transfer(CpiContext::new(a.token_program.key(), Transfer {
+                from: a.user_usdc.to_account_info(), to: a.vault.to_account_info(), authority: a.owner.to_account_info(),
+            }), paid)?;
+            burn_debt(&mut a.pool, &mut a.listed_market, &mut a.loan, burned);
+            a.pool.cash = a.pool.cash.checked_add(paid).ok_or(LendError::MathOverflow)?;
+            emit!(Repaid { loan: a.loan.key(), payer: a.owner.key(), amount: paid,
+                debt: debt_from_shares(a.loan.debt_shares, a.pool.borrow_index)? });
+        }
+        Ok(())
+    }
+
     /// Admin removes debt that can never be repaid: the loan has no collateral
     /// left, or its side lost at resolution. Lenders absorb the loss.
     pub fn write_off_bad_debt(ctx: Context<WriteOff>) -> Result<()> {
+        // PDA-owned loans may hold additional recovery assets in another program.
+        // Their controlling program must explicitly consent after sweeping escrow.
+        require!(ctx.accounts.loan.owner.is_on_curve() || ctx.remaining_accounts.iter().any(|a|
+            a.key() == ctx.accounts.loan.owner && a.is_signer), LendError::Unauthorized);
         let pool = &mut ctx.accounts.pool;
         pool.accrue(Clock::get()?.unix_timestamp)?;
         let m = &mut ctx.accounts.listed_market;
@@ -761,6 +813,29 @@ pub struct Liquidate<'info> {
     pub liquidator_usdc: Box<Account<'info, TokenAccount>>,
     #[account(mut)]
     pub liquidator_token: Box<Account<'info, TokenAccount>>,
+    pub token_program: Program<'info, Token>,
+}
+
+#[derive(Accounts)]
+pub struct SettleResolvedLoan<'info> {
+    #[account(mut)] pub owner: Signer<'info>,
+    #[account(mut, has_one = vault, has_one = usdc_mint)] pub pool: Box<Account<'info, Pool>>,
+    #[account(mut)] pub vault: Box<Account<'info, TokenAccount>>,
+    #[account(mut, has_one = pool, has_one = pm_market)] pub listed_market: Box<Account<'info, ListedMarket>>,
+    /// CHECK: pinned by listed_market and parsed in handler.
+    pub pm_market: UncheckedAccount<'info>,
+    #[account(mut, has_one = owner, has_one = listed_market)] pub loan: Box<Account<'info, Loan>>,
+    #[account(mut, constraint = collateral_vault.key() == listed_market.vault_for_side(loan.side)?)] pub collateral_vault: Box<Account<'info, TokenAccount>>,
+    pub usdc_mint: Box<Account<'info, Mint>>,
+    #[account(mut, address = listed_market.yes_mint)] pub yes_mint: Box<Account<'info, Mint>>,
+    #[account(mut, address = listed_market.no_mint)] pub no_mint: Box<Account<'info, Mint>>,
+    /// CHECK: validated against the market by pm-AMM claim CPI.
+    #[account(mut)] pub pm_vault: UncheckedAccount<'info>,
+    #[account(mut, token::mint = yes_mint, token::authority = owner)] pub user_yes: Box<Account<'info, TokenAccount>>,
+    #[account(mut, token::mint = no_mint, token::authority = owner)] pub user_no: Box<Account<'info, TokenAccount>>,
+    #[account(mut, token::mint = usdc_mint, token::authority = owner)] pub user_usdc: Box<Account<'info, TokenAccount>>,
+    /// CHECK: fixed executable external program.
+    #[account(address = pm_amm::PM_AMM_PROGRAM_ID, executable)] pub pm_program: UncheckedAccount<'info>,
     pub token_program: Program<'info, Token>,
 }
 

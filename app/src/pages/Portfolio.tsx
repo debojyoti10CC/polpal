@@ -1,3 +1,4 @@
+import { CreditPortfolio } from "../components/CreditPortfolio";
 import { ConnectActions } from "../components/WalletButton";
 import { GuardianCard } from "../components/agent";
 import { Empty, Skeleton, Stat } from "../components/ui";
@@ -41,9 +42,9 @@ export function PortfolioPage() {
         <div className="grid grid-4">
           <Stat label="Wallet" value={`$${usdc(user.usdc)}`} sub={`${user.sol.toFixed(3)} SOL`} />
           <Stat label="Supplied" value={`$${usdc(user.lenderAssets)}`} sub={<a href="#/lend">Manage</a>} />
-          <Stat label="Collateral value" value={`$${usdc(value)}`} />
+          <Stat label="Legacy collateral value" value={`$${usdc(value)}`} />
           <Stat
-            label="Total debt"
+            label="Legacy debt"
             value={`$${usdc(debt)}`}
             sub={worst === Infinity ? "no open debt" : `lowest health ${healthText(worst)}`}
             tone={worst === Infinity ? undefined : healthTone(worst)}
@@ -51,9 +52,10 @@ export function PortfolioPage() {
         </div>
       </section>
 
+      <CreditPortfolio />
       <div className="grid grid-2">
         <section className="stack" aria-labelledby="loans-h">
-          <h2 id="loans-h">Loans</h2>
+          <h2 id="loans-h">Legacy loans</h2>
           {user.loans.length === 0 ? (
             <Empty
               icon="loan"

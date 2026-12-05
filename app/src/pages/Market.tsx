@@ -1,3 +1,4 @@
+import { RestrictedCreditPanel } from "../components/RestrictedCreditPanel";
 import type { SwapDirection } from "@pm-amm/sdk";
 import { useEffect, useMemo, useState } from "react";
 import { PriceChart, type ChartMarker } from "../components/PriceChart";
@@ -99,8 +100,8 @@ export function MarketPage({ id }: { id: string }) {
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "trade", label: "Trade" },
-    { id: "borrow", label: "Borrow" },
-    { id: "manage", label: "Repay" },
+    { id: "borrow", label: "Credit" },
+    { id: "manage", label: "Legacy repay" },
   ];
 
   return (
@@ -266,7 +267,7 @@ export function MarketPage({ id }: { id: string }) {
             </div>
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="stack">
               {tab === "trade" && <TradeForm m={m} mref={ref} side={side} />}
-              {tab === "borrow" && <BorrowGuide m={m} mref={ref} side={side} loan={loan} />}
+              {tab === "borrow" && <RestrictedCreditPanel m={m} side={sideNum(side)} />}
               {tab === "manage" && <ManageForm m={m} mref={ref} side={side} loan={loan} />}
             </div>
           </section>

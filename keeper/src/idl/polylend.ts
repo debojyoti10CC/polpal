@@ -703,6 +703,107 @@ export type Polylend = {
       ]
     },
     {
+      "name": "settleResolvedLoan",
+      "docs": [
+        "Redeem all resolved collateral and escrowed outcomes, repaying debt before",
+        "leaving any surplus in the owner's backing account. No price/oracle needed."
+      ],
+      "discriminator": [
+        253,
+        17,
+        237,
+        38,
+        210,
+        79,
+        239,
+        228
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "loan"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "relations": [
+            "listedMarket"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "listedMarket",
+          "writable": true,
+          "relations": [
+            "loan"
+          ]
+        },
+        {
+          "name": "pmMarket",
+          "relations": [
+            "listedMarket"
+          ]
+        },
+        {
+          "name": "loan",
+          "writable": true
+        },
+        {
+          "name": "collateralVault",
+          "writable": true
+        },
+        {
+          "name": "usdcMint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "yesMint",
+          "writable": true
+        },
+        {
+          "name": "noMint",
+          "writable": true
+        },
+        {
+          "name": "pmVault",
+          "writable": true
+        },
+        {
+          "name": "userYes",
+          "writable": true
+        },
+        {
+          "name": "userNo",
+          "writable": true
+        },
+        {
+          "name": "userUsdc",
+          "writable": true
+        },
+        {
+          "name": "pmProgram",
+          "address": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "updateMarket",
       "discriminator": [
         153,

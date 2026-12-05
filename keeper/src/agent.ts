@@ -232,6 +232,8 @@ export async function writeOffs(ctx: Ctx, log: (...a: unknown[]) => void) {
   if (loans.length === 0) return;
   const listed = new Map((await ctx.program.account.listedMarket.all()).map((l) => [l.publicKey.toBase58(), l]));
   for (const loan of loans) {
+    // PDA-controlled loans must sweep their program's recovery escrow first.
+    if (!PublicKey.isOnCurve(loan.account.owner.toBytes())) continue;
     const l = listed.get(loan.account.listedMarket.toBase58());
     if (!l) continue;
     const pm = await ctx.pm.fetchMarket(l.account.pmMarket);

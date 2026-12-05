@@ -57,6 +57,8 @@ export const ata = (mint: PublicKey, owner: PublicKey, offCurve = false) =>
 const ensureAta = (payer: PublicKey, mint: PublicKey, owner: PublicKey, offCurve = false) =>
   createAssociatedTokenAccountIdempotentInstruction(payer, ata(mint, owner, offCurve), owner, mint);
 
+export const ensureCreditAta = ensureAta;
+
 // ------------------------------------------------------------- helpers
 
 export const big = (x: { toString(): string }) => BigInt(x.toString());

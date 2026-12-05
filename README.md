@@ -8,6 +8,12 @@ Borrow USDC against prediction-market positions on Solana. Rugo Markets is the a
 
 See `docs/PRD.md` for the full design.
 
+### Restricted-credit upgrade (not deployed yet)
+
+The market **Credit** tab and restricted portfolio view are wired to the new collateral → restricted credit → escrow trade → repayment → settlement/withdrawal loop. Existing loans remain under **Legacy repay**. New credit stays disabled until the devnet adapter is deployed and initialized; mUSDC is unchanged. Local full-loop integration tests and connected-browser smoke checks passed.
+
+Deployment requires the existing PolyLend upgrade-authority wallet and pool-admin wallet, which are not available in this checkout. See [`programs/prediction-credit/README.md`](programs/prediction-credit/README.md) for safety limits, tests, and the guarded deployment command.
+
 ## Live on devnet
 
 | What | Address |

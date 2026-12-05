@@ -1,0 +1,25 @@
+[package]
+name = "prediction-credit"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "prediction_credit"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build", "polylend/idl-build", "restricted-usdc/idl-build"]
+
+[dependencies]
+anchor-lang = { version = "1.0", features = ["init-if-needed"] }
+anchor-spl = { version = "1.0", features = ["token"] }
+polylend = { path = "../polylend", features = ["cpi"] }
+restricted-usdc = { path = "../restricted-usdc", features = ["cpi"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "allow" }
