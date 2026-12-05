@@ -50,7 +50,8 @@
 \newtheorem{proposition}{Proposition}
 
 \newcommand{\code}[1]{\texttt{\small #1}}
-\newcommand{\bps}{\,\mathrm{bps}}
+\newcommand{\bps}{\ensuremath{\,\mathrm{bps}}}
+\emergencystretch=2em
 \newcommand{\fair}{p^{\mathrm{fair}}}
 \newcommand{\spot}{p^{\mathrm{pool}}}
 \newcommand{\ema}{p^{\mathrm{ema}}}
@@ -243,7 +244,7 @@ For markets of three days or longer, the ramp is 2 days, the cutoff 6 hours and 
 \begin{axis}[
   width=0.82\linewidth, height=4.6cm,
   xlabel={Hours since market open (24h market)}, ylabel={Effective max LTV},
-  xmin=0, xmax=24, ymin=0, ymax=45,
+  xmin=0, xmax=24, ymin=0, ymax=52,
   yticklabel={\pgfmathprintnumber{\tick}\%},
   grid=major, grid style={ink!10},
   tick label style={font=\scriptsize}, label style={font=\small},
@@ -251,7 +252,7 @@ For markets of three days or longer, the ramp is 2 days, the cutoff 6 hours and 
 \addplot[very thick,color=accent] coordinates {(0,40) (13.2,40) (20.4,0) (24,0)};
 \draw[dashed,color=amber] (axis cs:20.4,0) -- (axis cs:20.4,45) node[pos=0.88,left,font=\scriptsize,color=amber]{borrow cutoff};
 \draw[dashed,color=no] (axis cs:22.8,0) -- (axis cs:22.8,45) node[pos=0.65,left,font=\scriptsize,color=no]{forced close};
-\draw[decorate,decoration={brace,amplitude=4pt,mirror},color=ink2] (axis cs:13.2,2) -- (axis cs:20.4,2) node[midway,below=4pt,font=\scriptsize,color=ink2]{ramp (30\%)};
+\draw[decorate,decoration={brace,amplitude=4pt},color=ink2] (axis cs:13.2,42) -- (axis cs:20.4,42) node[midway,above=4pt,font=\scriptsize,color=ink2]{ramp (30\%)};
 \end{axis}
 \end{tikzpicture}
 \caption{Effective max LTV for a 24-hour market with a 40\% cap. Borrowing capacity shrinks before the token becomes a coin flip on a short horizon, and all loans can be closed before resolution.}
@@ -322,7 +323,7 @@ The one-sided oracle needs a fair value, and a fair value needs a market whose o
 
 \begin{figure}[h]
 \centering
-\resizebox{0.95\linewidth}{!}{%
+\resizebox{0.72\linewidth}{!}{%
 \begin{tikzpicture}
   \def\R{3.0}
   \foreach \name/\sub/\ang [count=\i] in {

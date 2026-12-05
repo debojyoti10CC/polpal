@@ -1780,3 +1780,134 @@ footer.foot a {
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: var(--space-3);
 }
+
+/* ================================================================ depth
+ * Three layers: page (black) < panel (raised gradient, top highlight, drop
+ * shadow) < well (lighter inset blocks inside a panel). Chips and pills sit on
+ * wells with their own highlight.
+ */
+.topbar-wrap {
+  background: rgba(0, 0, 0, 0.85);
+}
+.nav {
+  flex: 0 1 auto;
+  margin: 0 auto;
+  padding: 4px;
+  gap: 2px;
+  background: var(--color-panel-bottom);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-well);
+}
+.nav a {
+  padding: 6px 16px;
+  border-radius: var(--radius-md);
+}
+.nav a:hover {
+  background: var(--color-surface-hover);
+}
+.nav a[aria-current="page"] {
+  background: var(--color-chip-active);
+  box-shadow: var(--shadow-chip);
+}
+
+.card,
+.stat-strip,
+.decision,
+.guardian,
+.agent-loop ol,
+.menu,
+.modal {
+  background: linear-gradient(180deg, var(--color-panel-top), var(--color-panel-bottom));
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-panel);
+}
+.card .card,
+.card .stat-strip,
+.card .decision,
+.card .guardian,
+.menu .menu-item:first-child,
+.decision-body .screen-table {
+  background: var(--color-well);
+  box-shadow: var(--shadow-well);
+}
+.agent-loop ol {
+  background: var(--color-border);
+}
+.agent-loop li {
+  background: linear-gradient(180deg, var(--color-panel-top), var(--color-panel-bottom));
+}
+
+/* Labels: small caps, tracked, like instrument panels. */
+.stat .label,
+.eyebrow,
+.kv dt,
+.inputs th {
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+.stat .value {
+  font-size: var(--font-size-display-sm);
+}
+.stat-strip > .stat {
+  padding: var(--space-7) var(--space-8);
+}
+
+/* Pills */
+.segmented {
+  border-radius: var(--radius-md);
+  background: var(--color-panel-bottom);
+  box-shadow: var(--shadow-well);
+}
+.segmented button {
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-6);
+}
+.segmented button[aria-checked="true"],
+.segmented button[aria-selected="true"] {
+  background: var(--color-chip-active);
+  box-shadow: var(--shadow-chip);
+}
+
+/* Menus and dialogs float higher. */
+.menu {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-panel), 0 24px 60px -12px rgba(0, 0, 0, 0.95);
+}
+.menu .menu-item:first-child {
+  border-radius: var(--radius-sm);
+  padding: var(--space-6);
+  margin-bottom: var(--space-2);
+}
+.modal {
+  border-color: var(--color-border-strong);
+}
+.wallet-opt {
+  background: var(--color-well);
+  box-shadow: var(--shadow-well);
+}
+
+/* Hover lift for clickable panels */
+a.card:hover {
+  background: linear-gradient(180deg, var(--color-surface-hover), var(--color-panel-top));
+  box-shadow: var(--shadow-panel), 0 0 0 1px var(--color-border-hover);
+}
+.price-compare .stat,
+.outcomes button,
+.stepper button {
+  background: var(--color-well);
+  box-shadow: var(--shadow-well);
+}
+@media (max-width: 960px) {
+  .nav a {
+    padding: 6px 10px;
+  }
+  .brand small {
+    display: none;
+  }
+}

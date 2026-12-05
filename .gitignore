@@ -12,3 +12,6 @@ app/public/agent-feed.json
 *.log
 keeper/price-history.json
 keeper/decisions.json
+whitepaper/build/
+*.aux
+*.log
