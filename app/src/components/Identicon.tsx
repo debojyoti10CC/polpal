@@ -1,56 +1,34 @@
 /**
- * GitHub-style identicon: a 5×5 pixel grid mirrored left-to-right, one colour,
- * derived deterministically from a seed (a wallet address, a loan, the agent).
+ * Pixel-art avatar (DiceBear "pixel-art" style), generated in the browser from
+ * a seed: a wallet address, a loan or the agent. Same seed, same face.
+ * Nothing is sent to DiceBear's servers.
  */
-function hash(seed: string) {
-  // FNV-1a, then xorshift to get more bits.
-  let h = 0x811c9dc5;
-  for (let i = 0; i < seed.length; i++) {
-    h ^= seed.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
+import { createAvatar } from "@dicebear/core";
+import { pixelArt } from "@dicebear/collection";
+
+const BG = ["1b1f3b", "1f2a24", "2a1f2b", "2b261c", "1c2633", "2a1d1d"];
+const cache = new Map<string, string>();
+
+function avatarUri(seed: string) {
+  let uri = cache.get(seed);
+  if (!uri) {
+    uri = createAvatar(pixelArt, { seed, backgroundColor: BG }).toDataUri();
+    if (cache.size > 500) cache.clear();
+    cache.set(seed, uri);
   }
-  const bits: number[] = [];
-  let x = h || 1;
-  for (let i = 0; i < 4; i++) {
-    x ^= x << 13;
-    x ^= x >>> 17;
-    x ^= x << 5;
-    x >>>= 0;
-    bits.push(x);
-  }
-  return { h, bits };
+  return uri;
 }
 
 export function Identicon({ seed, size = 24, title }: { seed: string; size?: number; title?: string }) {
-  const { h, bits } = hash(seed);
-  const hue = h % 360;
-  const fg = `hsl(${hue} 65% 62%)`;
-  const bg = `hsl(${hue} 30% 14%)`;
-  const cells: [number, number][] = [];
-  for (let y = 0; y < 5; y++) {
-    for (let x = 0; x < 3; x++) {
-      const bit = (bits[(y * 3 + x) % 4] >>> (y * 3 + x)) & 1;
-      if (bit) {
-        cells.push([x, y]);
-        if (x < 2) cells.push([4 - x, y]);
-      }
-    }
-  }
   return (
-    <svg
+    <img
       className="identicon"
+      src={avatarUri(seed)}
       width={size}
       height={size}
-      viewBox="-0.5 -0.5 6 6"
-      shapeRendering="crispEdges"
-      role={title ? "img" : undefined}
-      aria-label={title}
+      alt={title ?? ""}
       aria-hidden={title ? undefined : true}
-    >
-      <rect x={-0.5} y={-0.5} width={6} height={6} fill={bg} />
-      {cells.map(([x, y]) => (
-        <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={fg} />
-      ))}
-    </svg>
+      draggable={false}
+    />
   );
 }
