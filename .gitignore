@@ -11,3 +11,4 @@ app/dist/
 app/public/agent-feed.json
 *.log
 keeper/price-history.json
+keeper/decisions.json

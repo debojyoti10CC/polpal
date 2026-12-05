@@ -92,3 +92,32 @@ export async function getSigma(coinId: string, floor = 0.3) {
   sigmaCache.set(coinId, entry);
   return entry;
 }
+
+export interface MarketRow {
+  id: string;
+  symbol: string;
+  name: string;
+  current_price: number;
+  market_cap: number | null;
+  total_volume: number | null;
+  price_change_percentage_24h: number | null;
+  market_cap_rank: number | null;
+}
+
+/** Top coins of a CoinGecko category by 24 h volume (e.g. "solana-ecosystem"). */
+export async function getCategoryMarkets(category: string, perPage = 50) {
+  const { data, evidence } = await get<MarketRow[]>("/coins/markets", {
+    vs_currency: "usd",
+    category,
+    order: "volume_desc",
+    per_page: String(perPage),
+    page: "1",
+  });
+  return { rows: data, evidence };
+}
+
+/** Market rows for specific coin ids (used for core assets outside the screened category). */
+export async function getMarketsByIds(ids: string[]) {
+  const { data, evidence } = await get<MarketRow[]>("/coins/markets", { vs_currency: "usd", ids: ids.join(",") });
+  return { rows: data, evidence };
+}

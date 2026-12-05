@@ -18,6 +18,8 @@ import { PublicKey, TransactionInstruction } from "@solana/web3.js";
 import { cfg, loadKeypair, loadRegistry, MarketMeta } from "./config";
 import { agentEvents, resolveDue, scout, writeOffs } from "./agent";
 import { startServer } from "./server";
+import { chain, computed, cg, recentDecisions, recordDecision } from "./decisions";
+import { guardian, guardianAlerts, forgetLoan, pruneAlerts } from "./research";
 import { getSigma, getUsdPrice } from "./coingecko";
 import { fairPrice, toMicro } from "./fair-price";
 import { fetchMarkets, marketState, minOutput, quoteSwap } from "./pm-amm-helpers";
@@ -41,6 +43,7 @@ interface FairQuote {
   fair: bigint;
   spot: number;
   sigma: number;
+  spotEvidence?: import("./coingecko").Evidence;
   evidence: { source: string; endpoint: string; fetchedAt: string }[];
 }
 
@@ -55,7 +58,7 @@ async function computeFair(meta: MarketMeta | undefined, now: number): Promise<F
       endpoint: e.endpoint,
       fetchedAt: e.fetchedAt,
     });
-    return { fair: BigInt(toMicro(p)), spot: px.price, sigma: sg.sigma, evidence: [ev(px.evidence), ev(sg.evidence)] };
+    return { fair: BigInt(toMicro(p)), spot: px.price, sigma: sg.sigma, spotEvidence: px.evidence, evidence: [ev(px.evidence), ev(sg.evidence)] };
   } catch (e) {
     log(`fair price failed for ${meta.coingeckoId}: ${(e as Error).message}`);
     return null;
@@ -111,15 +114,26 @@ function writeAgentFeed(registry: Record<string, MarketMeta>, quotes: Map<string
       ...(meta.resolution && { resolution: meta.resolution }),
       ...(q && { spot: q.spot, fair: Number(q.fair) / 1e6, evidence: q.evidence }),
       ...(history?.[k] && { history: history[k] }),
+      ...(meta.tier && { tier: meta.tier }),
+      ...(meta.group && { group: meta.group }),
     };
   }
   try {
     fs.mkdirSync(path.dirname(cfg.agentFeedFile), { recursive: true });
-    fs.writeFileSync(cfg.agentFeedFile, JSON.stringify({ updatedAt: Math.floor(Date.now() / 1000), markets, events: agentEvents() }));
+    fs.writeFileSync(cfg.agentFeedFile, JSON.stringify({
+        updatedAt: Math.floor(Date.now() / 1000),
+        markets,
+        events: agentEvents(),
+        decisions: recentDecisions(80),
+        guardian: guardianAlerts(),
+      }));
   } catch (e) {
     log(`agent feed write failed: ${(e as Error).message}`);
   }
 }
+
+/** Last divergence-guard state per market, so a decision is recorded only on change. */
+const guardState = new Map<string, boolean>();
 
 async function tick(ctx: Ctx) {
   const now = Math.floor(Date.now() / 1000);
@@ -161,6 +175,31 @@ async function tick(ctx: Ctx) {
     const ema = big(l.account.priceTs) === 0n ? spot : (spot * alpha + oldEma * (10_000n - alpha)) / 10_000n;
     log(`${registry[pmKey]?.question ?? pmKey.slice(0, 8)}  pool ${fmtPct(spot)}  fair ${fmtPct(fair)}`);
     recordHistory(pmKey, [now, state.price, quote ? Number(quote.fair) / 1e6 : null, quote?.spot ?? null]);
+    if (quote) {
+      const gapBps = Number(((spot > fair ? spot - fair : fair - spot) * 10_000n) / 1_000_000n);
+      const limit = paramsView(l.account.params).maxDivergenceBps;
+      const tripped = gapBps > limit;
+      if (guardState.get(pmKey) !== undefined && guardState.get(pmKey) !== tripped) {
+        const q = registry[pmKey]?.question ?? pmKey.slice(0, 8);
+        recordDecision({
+          kind: "guard",
+          subject: pmKey,
+          title: tripped ? `Divergence guard ON for "${q}"` : `Divergence guard cleared for "${q}"`,
+          inputs: [
+            chain("Pool YES price", +(state.price * 100).toFixed(2), pmKey, "%"),
+            computed("CoinGecko fair YES", +(Number(fair) / 1e4).toFixed(2), "Φ((ln(S/K) − σ²T/2)/(σ√T))", "%"),
+            ...(quote.spotEvidence ? [cg("Spot", quote.spot, quote.spotEvidence, "USD")] : []),
+            computed("Gap", gapBps / 100, "|pool − fair|", "%"),
+            chain("Limit", limit / 100, l.publicKey.toBase58(), "%"),
+          ],
+          rule: "New borrows and collateral withdrawals pause while |pool − fair| > max_divergence_bps.",
+          outcome: tripped
+            ? "Pool price moved away from what CoinGecko data supports: new risk paused on-chain at the next push."
+            : "Pool and fair value agree again: borrowing resumes.",
+        });
+      }
+      guardState.set(pmKey, tripped);
+    }
 
     pending.push({
       key: l.publicKey.toBase58(),
@@ -191,6 +230,7 @@ async function tick(ctx: Ctx) {
   const listedByKey = new Map(listed.map((l) => [l.publicKey.toBase58(), l]));
   const index = big(poolAcc.borrowIndex);
 
+  pruneAlerts(new Set(loans.map((x) => x.publicKey.toBase58())));
   for (const loan of loans) {
     const l = listedByKey.get(loan.account.listedMarket.toBase58());
     if (!l) continue;
@@ -216,6 +256,26 @@ async function tick(ctx: Ctx) {
       now,
     });
     const tag = `loan ${loan.publicKey.toBase58().slice(0, 8)}`;
+    const meta = registry[l.account.pmMarket.toBase58()];
+    const q = quotes.get(l.account.pmMarket.toBase58());
+    if (meta && q) {
+      guardian(
+        {
+          loan: loan.publicKey.toBase58(),
+          owner: loan.account.owner.toBase58(),
+          meta,
+          side: loan.account.side,
+          collateral: big(loan.account.collateral),
+          debt: h.debt,
+          health: h.health,
+          liqThresholdBps: params.liqThresholdBps,
+          spot: q.spot,
+          spotEvidence: q.spotEvidence,
+          now,
+        },
+        SIDE_YES,
+      );
+    }
     if (!h.liquidatable) {
       log(`${tag} debt ${fmtUsdc(h.debt)} health ${h.health.toFixed(2)}`);
       continue;
@@ -305,6 +365,21 @@ async function liquidate(
   }
   const sig = await sendIxs(ctx, ixs, 1_400_000);
   log(`liquidated: repaid ${fmtUsdc(repay)} USDC, seized ${fmtUsdc(seize)}; ${note}; tx ${sig}`);
+  forgetLoan(loan.publicKey.toBase58());
+  recordDecision({
+    kind: "liquidate",
+    subject: loan.publicKey.toBase58(),
+    title: `Liquidated loan ${loan.publicKey.toBase58().slice(0, 6)}${h.forced ? " (forced close)" : ""}`,
+    inputs: [
+      chain("Health", +h.health.toFixed(3), loan.publicKey.toBase58()),
+      chain("Debt", fmtUsdc(h.debt), loan.publicKey.toBase58(), "mUSDC"),
+      computed("Repaid", fmtUsdc(repay), "min(debt × close factor, keeper USDC)", "mUSDC"),
+      computed("Seized", fmtUsdc(seize), "repaid × (1 + bonus) / collateral price", "tokens"),
+    ],
+    rule: "Liquidate below health 1.0, or any loan inside the close buffer before expiry.",
+    outcome: note,
+    sig,
+  });
 }
 
 import { TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from "@solana/spl-token";

@@ -28,8 +28,8 @@ export const cfg = {
   /** Resolution evidence JSON files (hash of each is in the resolve memo). */
   evidenceDir: path.join(dataDir, "evidence"),
   /** Agent scout: candidate assets "coingeckoId:SYMBOL,...", markets kept open, cadence, sizing. */
-  agentCoins: process.env.AGENT_COINS || "solana:SOL,bitcoin:BTC,ethereum:ETH,jupiter-exchange-solana:JUP,bonk:BONK",
-  agentTargetLive: Number(process.env.AGENT_TARGET_LIVE ?? 3),
+  agentCoins: process.env.AGENT_COINS || "solana:SOL,bitcoin:BTC,ethereum:ETH",
+  agentTargetLive: Number(process.env.AGENT_TARGET_LIVE ?? 4),
   agentScoutSecs: Number(process.env.AGENT_SCOUT_SECS || 600),
   agentHours: Number(process.env.AGENT_HOURS || 24),
   agentLiquidity: Number(process.env.AGENT_LIQUIDITY || 200),
@@ -40,6 +40,14 @@ export const cfg = {
     (process.env.DATA_DIR
       ? path.join(dataDir, "agent-feed.json")
       : path.resolve(__dirname, "..", "..", "app", "public", "agent-feed.json")),
+  /** CoinGecko category screened for long-tail markets ("" disables). */
+  agentCategory: process.env.AGENT_CATEGORY ?? "solana-ecosystem",
+  /** Above this market cap a token is not long tail. */
+  agentMaxMcap: Number(process.env.AGENT_MAX_MCAP || 3_000_000_000),
+  /** Live long-tail markets to keep before falling back to core assets. */
+  agentLongTailSlots: Number(process.env.AGENT_LONG_TAIL_SLOTS ?? 2),
+  agentMinVolume: Number(process.env.AGENT_MIN_VOLUME || 5_000_000),
+  agentMinMcap: Number(process.env.AGENT_MIN_MCAP || 25_000_000),
   /** Serve the feed + evidence over HTTP on this port (hosted mode). */
   port: Number(process.env.PORT || 0),
   /** POST /gas sends this much devnet SOL to a new wallet (0 disables). Devnet's RPC faucet is closed. */
@@ -81,6 +89,10 @@ export interface MarketMeta {
   createdAt: number;
   openingFairPrice: number;
   sigma: number;
+  /** Listing risk tier chosen by the agent ("A" safest). */
+  tier?: { tier: string; maxLtvBps: number; liqThresholdBps: number; ceiling: number; reason: string };
+  /** "core" or "long-tail" (from the scout's screen). */
+  group?: string;
   /** Set by the agent when it settles the market (or sees it settled elsewhere). */
   resolution?: {
     side: "yes" | "no";

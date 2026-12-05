@@ -15,7 +15,9 @@ import fs from "fs";
 import path from "path";
 import { PublicKey, TransactionInstruction } from "@solana/web3.js";
 import { cfg, loadRegistry, saveMarketMeta, type MarketMeta } from "./config";
-import { getPriceRange } from "./coingecko";
+import { getPriceRange, getSigma } from "./coingecko";
+import { cg, chain, computed, recordDecision } from "./decisions";
+import { riskTier, screenUniverse } from "./research";
 import { createAndListMarket } from "./market-factory";
 import { big, fmtUsdc, poolPda, sendIxs, tokenBalance, faucet, type Ctx } from "./polylend";
 
@@ -90,6 +92,19 @@ export async function resolveDue(ctx: Ctx, log: (...a: unknown[]) => void) {
       fs.mkdirSync(cfg.evidenceDir, { recursive: true });
       fs.writeFileSync(path.join(cfg.evidenceDir, `${meta.pmMarket}.json`), json);
       saveMarketMeta({ ...meta, resolution: { side, priceUsd: point[1], pointTs: doc.point.ts, hash, sig } });
+      recordDecision({
+        kind: "resolve",
+        subject: meta.pmMarket,
+        title: `Resolved "${meta.question}" ${side.toUpperCase()}`,
+        inputs: [
+          cg(`Price at ${new Date(point[0]).toISOString().slice(11, 16)} UTC`, point[1], evidence, "USD"),
+          computed("Strike", meta.strike, "set at creation", "USD"),
+          computed("Evidence SHA-256", hash, "sha256(evidence JSON), also in the transaction memo"),
+        ],
+        rule: doc.rule,
+        outcome: `${side.toUpperCase()} wins. pm-AMM resolve_market sent with the evidence hash in a memo.`,
+        sig,
+      });
       record(
         { kind: "resolved", market: meta.pmMarket, sig, text: `resolved "${meta.question}" ${side.toUpperCase()}: CoinGecko $${point[1].toFixed(4)} vs strike $${meta.strike}` },
         log,
@@ -102,21 +117,14 @@ export async function resolveDue(ctx: Ctx, log: (...a: unknown[]) => void) {
 
 // -------------------------------------------------------------------- scout
 
-/** "solana:SOL,bitcoin:BTC" -> [{ id, symbol }] */
-function candidates() {
-  return cfg.agentCoins
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((s) => {
-      const [id, symbol] = s.split(":");
-      return { id, symbol: symbol ?? id };
-    });
-}
-
 let lastScout = 0;
 
-/** Keep `agentTargetLive` markets open for borrowing; create at most one per call. */
+/**
+ * Keep `agentTargetLive` markets open for borrowing; create at most one per call.
+ * The screen ranks long-tail Solana tokens and core assets from CoinGecko, the
+ * risk tier sets listing limits from measured volatility and volume, and both
+ * are written to decision records.
+ */
 export async function scout(ctx: Ctx, log: (...a: unknown[]) => void) {
   const now = Math.floor(Date.now() / 1000);
   if (cfg.agentTargetLive <= 0 || now - lastScout < cfg.agentScoutSecs) return;
@@ -128,8 +136,23 @@ export async function scout(ctx: Ctx, log: (...a: unknown[]) => void) {
   );
   if (live.length >= cfg.agentTargetLive) return;
 
-  const taken = new Set(live.map((m) => m.coingeckoId));
-  const pick = candidates().find((c) => !taken.has(c.id));
+  const screen = await screenUniverse(live);
+  const eligible = screen.rows.filter((r) => r.status === "eligible" || r.status === "picked").length;
+  const screenDecision = recordDecision({
+    kind: "screen",
+    subject: screen.pick?.id ?? "universe",
+    title: screen.pick ? `Screened ${screen.rows.length} assets, picked ${screen.pick.symbol}` : "Screened assets, nothing eligible",
+    inputs: [
+      chain("Live markets", live.length, cfg.polylendProgramId.toBase58()),
+      computed("Target live markets", cfg.agentTargetLive, "AGENT_TARGET_LIVE"),
+      computed("Eligible candidates", eligible, "not live, not a wrapped/staked/stable asset, volume and market cap above minimums"),
+      ...(screen.evidence ? [cg("Category scanned", cfg.agentCategory, screen.evidence)] : []),
+    ],
+    rule: `Fill up to ${cfg.agentLongTailSlots} long-tail slots first (highest 24h volume), then core assets. Long tail needs 24h volume >= $${cfg.agentMinVolume / 1e6}M and market cap >= $${cfg.agentMinMcap / 1e6}M.`,
+    outcome: screen.pick ? `Open a ${screen.pick.group} market on ${screen.pick.symbol}.` : "No market opened.",
+    data: { rows: screen.rows },
+  });
+  const pick = screen.pick;
   if (!pick) return;
 
   try {
@@ -138,19 +161,61 @@ export async function scout(ctx: Ctx, log: (...a: unknown[]) => void) {
       await faucet(ctx, ctx.payer.publicKey).catch(() => {});
       if ((await tokenBalance(ctx, cfg.usdcMint, ctx.payer.publicKey)) < need) {
         record({ kind: "error", text: `scout: keeper needs ${cfg.agentLiquidity + 20} mUSDC to seed a market` }, log);
+        recordDecision({
+          kind: "skip",
+          subject: pick.id,
+          title: `Skipped ${pick.symbol}: not enough mUSDC to seed liquidity`,
+          inputs: [chain("Keeper mUSDC", "below need", ctx.payer.publicKey.toBase58())],
+          rule: `Seeding needs ${cfg.agentLiquidity + 20} mUSDC`,
+          outcome: "Retry next scout run.",
+        });
         return;
       }
     }
+    // Volatility first, so the tier is decided before anything is created.
+    const sg = await getSigma(pick.id);
+    const tier = riskTier(sg.sigma, pick.volume, cfg.agentCeiling);
     if (cfg.dryRun) {
-      log(`[agent] [dry-run] would create a ${pick.symbol} market`);
+      log(`[agent] [dry-run] would create a ${pick.symbol} market, tier ${tier.tier}`);
       return;
     }
-    const { meta, sig } = await createAndListMarket(
+    const res = await createAndListMarket(
       ctx,
-      { coin: pick.id, symbol: pick.symbol, durationSecs: cfg.agentHours * 3600, liquidity: cfg.agentLiquidity, ceiling: cfg.agentCeiling },
+      { coin: pick.id, symbol: pick.symbol, durationSecs: cfg.agentHours * 3600, liquidity: cfg.agentLiquidity, ceiling: cfg.agentCeiling, tier, group: pick.group },
       log,
     );
-    record({ kind: "created", market: meta.pmMarket, sig, text: `created "${meta.question}" at fair ${(meta.openingFairPrice * 100).toFixed(1)}%` }, log);
+    const { meta, sig } = res;
+    recordDecision({
+      kind: "create",
+      subject: meta.pmMarket,
+      title: `Opened "${meta.question}"`,
+      inputs: [
+        cg(`${pick.symbol} spot`, res.spot, res.px.evidence, "USD"),
+        cg("30-day volatility (annualized)", +(res.sigma * 100).toFixed(1), res.sg.evidence, "%"),
+        computed("Duration", cfg.agentHours, "AGENT_HOURS", "h"),
+        computed("Strike", meta.strike, "K such that fair YES = 50%", "USD"),
+        computed("Opening fair YES", +(res.fair * 100).toFixed(2), "Φ((ln(S/K) − σ²T/2)/(σ√T))", "%"),
+        computed("Seed liquidity", cfg.agentLiquidity, "AGENT_LIQUIDITY", "mUSDC"),
+      ],
+      rule: "Strike at ~50% fair odds; pm-AMM pool seeded at the fair price; listed on PolyLend with the tier limits.",
+      outcome: `Created pm-AMM market ${meta.pmMarket} and listed it (tier ${tier.tier}).`,
+      sig,
+      data: { screen: screenDecision.id },
+    });
+    recordDecision({
+      kind: "risk-tier",
+      subject: meta.pmMarket,
+      title: `Risk tier ${tier.tier} for ${pick.symbol}`,
+      inputs: [
+        cg("30-day volatility (annualized)", +(sg.sigma * 100).toFixed(1), sg.evidence, "%"),
+        screen.evidence
+          ? cg("24h volume", Math.round(pick.volume), screen.evidence, "USD")
+          : computed("24h volume", Math.round(pick.volume), "not available", "USD"),
+      ],
+      rule: "A: σ <= 80% and volume >= $100M: LTV 40%, threshold 55%. B: σ <= 130% and volume >= $20M: LTV 30%, threshold 45%. C: otherwise: LTV 20%, threshold 35%.",
+      outcome: `Tier ${tier.tier} (${tier.reason}): max LTV ${tier.maxLtvBps / 100}%, liquidation threshold ${tier.liqThresholdBps / 100}%, bonus ${tier.liqBonusBps / 100}%, debt ceiling ${tier.ceiling} mUSDC.`,
+    });
+    record({ kind: "created", market: meta.pmMarket, sig, text: `created "${meta.question}" (${pick.group}, tier ${tier.tier}) at fair ${(meta.openingFairPrice * 100).toFixed(1)}%` }, log);
   } catch (e) {
     record({ kind: "error", text: `scout failed for ${pick.id}: ${(e as Error).message}` }, log);
   }
@@ -181,6 +246,19 @@ export async function writeOffs(ctx: Ctx, log: (...a: unknown[]) => void) {
             .accountsStrict({ admin: ctx.payer.publicKey, pool, listedMarket: l.publicKey, pmMarket: l.account.pmMarket, loan: loan.publicKey })
             .rpc();
       record({ kind: "written-off", market: l.account.pmMarket.toBase58(), sig, text: `wrote off ${fmtUsdc(debt)} mUSDC bad debt on loan ${loan.publicKey.toBase58().slice(0, 8)}` }, log);
+      recordDecision({
+        kind: "write-off",
+        subject: loan.publicKey.toBase58(),
+        title: `Wrote off ${fmtUsdc(debt)} mUSDC on loan ${loan.publicKey.toBase58().slice(0, 6)}`,
+        inputs: [
+          chain("Debt", fmtUsdc(debt), loan.publicKey.toBase58(), "mUSDC"),
+          chain("Collateral", fmtUsdc(big(loan.account.collateral)), loan.publicKey.toBase58(), "tokens"),
+          chain("Market resolved against the loan side", lost ? "yes" : "no", l.account.pmMarket.toBase58()),
+        ],
+        rule: "Write off when collateral is zero, or the market resolved and the loan side lost.",
+        outcome: "Debt removed from the pool; lenders absorb the loss.",
+        sig,
+      });
     } catch (e) {
       record({ kind: "error", text: `write-off failed: ${(e as Error).message}` }, log);
     }

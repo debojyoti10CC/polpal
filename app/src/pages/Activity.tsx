@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { Identicon } from "../components/Identicon";
+import { AGENT_SEED } from "../components/agent";
 import { Button, Empty, Skeleton } from "../components/ui";
 import { explainError, program, recentActivity, type ActivityEvent } from "../lib/client";
 import { config, explorerTx } from "../lib/config";
@@ -6,6 +8,14 @@ import { useData } from "../lib/data";
 import { ago, pct, short, usdc } from "../lib/format";
 
 const big = (x: any) => BigInt(x?.toString?.() ?? "0");
+
+/** Who acted: the wallet behind the event, or the agent for keeper actions. */
+function actor(e: ActivityEvent): string {
+  const d = e.data;
+  const k = d.owner ?? d.payer ?? d.depositor ?? d.lender ?? d.liquidator;
+  if (k?.toBase58) return k.toBase58();
+  return e.name === "PricePushed" || e.name === "Liquidated" || e.name === "BadDebtWrittenOff" ? AGENT_SEED : e.signature;
+}
 
 function describe(e: ActivityEvent, names: Map<string, string>, loanMarket: Map<string, string>) {
   const d = e.data;
@@ -101,7 +111,10 @@ export function ActivityPage() {
             const d = describe(e, names, loanMarket);
             return (
               <li key={`${e.signature}-${i}`} className="spread">
-                <span className={`small break ${d.tone}`}>{d.text}</span>
+                <span className="row" style={{ gap: "var(--space-6)", flexWrap: "nowrap", minWidth: 0 }}>
+                  <Identicon seed={actor(e)} size={24} />
+                  <span className={`small break ${d.tone}`}>{d.text}</span>
+                </span>
                 <a className="xs muted" href={explorerTx(e.signature)} target="_blank" rel="noreferrer" style={{ whiteSpace: "nowrap" }}>
                   {e.time ? ago(now - e.time) : "tx"}
                 </a>

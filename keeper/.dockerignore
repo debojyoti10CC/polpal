@@ -7,3 +7,4 @@ markets.json
 evidence
 *.log
 price-history.json
+decisions.json

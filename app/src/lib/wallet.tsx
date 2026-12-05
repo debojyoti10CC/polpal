@@ -34,6 +34,13 @@ export const INJECTED: { name: string; get: () => InjectedProvider | null; url: 
   },
   { name: "Solflare", get: () => (w().solflare?.isSolflare ? w().solflare : null), url: "https://solflare.com" },
   { name: "Backpack", get: () => w().backpack?.solana ?? w().backpack ?? null, url: "https://backpack.app" },
+  {
+    // Trust Wallet extension injects window.trustwallet.solana (newer) or window.trustWallet.solana.
+    name: "Trust Wallet",
+    get: () =>
+      w().trustwallet?.solana ?? w().trustWallet?.solana ?? (w().solana?.isTrust || w().solana?.isTrustWallet ? w().solana : null),
+    url: "https://trustwallet.com/browser-extension",
+  },
 ];
 
 const BURNER_KEY = "polylend.burner.v1";

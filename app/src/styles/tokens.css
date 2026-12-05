@@ -1,51 +1,73 @@
 /*
- * Design tokens. Visual direction follows modern trading and DeFi products
- * (Polymarket, Kalshi, Aave, Linear, Vercel): near-black zinc surfaces,
- * hairline borders, one brand accent, saturated YES/NO, Geist for UI text and
- * Geist Mono with tabular figures for every number.
+ * Design tokens from docs/DESIGN.md (structured, tokenized, content-first;
+ * WCAG 2.2 AA). Components must use these semantic tokens, never raw values.
  *
- * Every text colour keeps >= 4.5:1 contrast on --color-surface-base and
- * --color-surface-muted (WCAG 2.2 AA).
+ * Buttons are the one deliberate exception: they keep the brand-accent
+ * button system (see .btn in app.css and the --btn-* / --color-brand tokens).
+ *
+ * Extensions (marked EXT) cover what the spec does not define: display sizes
+ * for page titles, a mono stack for numbers, layout gaps built from the
+ * spacing scale, radii, and YES/NO/status colours. Every text colour keeps
+ * >= 4.5:1 contrast on --color-surface-base and --color-surface-muted.
  */
 :root {
   color-scheme: dark;
 
   /* font */
-  --font-family-primary: "Geist", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-family-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-size-xs: 11px;
-  --font-size-sm: 12px;
+  --font-family-primary: "Die Grotesk B", "Inter Tight", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-family-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; /* EXT: numbers */
+  --font-size-xs: 12px;
+  --font-size-sm: 12.6px;
   --font-size-md: 13px;
-  --font-size-lg: 14px;
-  --font-size-xl: 16px;
-  --font-size-2xl: 18px;
-  --font-size-3xl: 24px;
-  --font-size-4xl: 32px;
-  --font-size-base: 14px;
+  --font-size-lg: 13.4px;
+  --font-size-xl: 14px;
+  --font-size-2xl: 14.8px;
+  --font-size-3xl: 15px;
+  --font-size-4xl: 15.8px;
+  --font-size-base: 16px;
+  --font-size-display-sm: 20px; /* EXT: section titles */
+  --font-size-display-md: 28px; /* EXT: page titles */
+  --font-size-display-lg: clamp(40px, 6vw, 64px); /* EXT: hero */
   --font-weight-base: 400;
   --font-weight-medium: 500;
   --font-weight-strong: 600;
-  --font-line-height-base: 1.5;
+  --font-line-height-base: 24px;
 
-  /* color: zinc scale */
-  --color-text-primary: #fafafa;
-  --color-text-secondary: #a1a1aa;
-  --color-text-tertiary: #8a8a93;
-  --color-text-inverse: #09090b;
-  --color-surface-base: #09090b;
-  --color-surface-muted: #111113;
-  --color-surface-raised: #18181b;
-  --color-surface-strong: #222226;
-  --color-border: rgba(255, 255, 255, 0.07);
-  --color-border-strong: rgba(255, 255, 255, 0.11);
-  --color-border-hover: rgba(255, 255, 255, 0.2);
+  /* color */
+  --color-text-primary: #e6e6e8;
+  --color-text-secondary: #c4c4c7;
+  --color-text-tertiary: #8a8a8e;
+  --color-text-inverse: #000000;
+  --color-surface-base: #000000;
+  --color-surface-raised: #060606;
+  --color-surface-muted: #111112;
+  --color-surface-strong: oklab(0.925504 0.000797033 -0.00255537 / 0.3);
+  --color-border-default: #262629;
+  /* aliases used across components */
+  --color-border: var(--color-border-default);
+  --color-border-strong: var(--color-border-default);
+  --color-border-hover: #3a3a3e; /* EXT: hover border, 3:1 against base */
+  --color-surface-hover: #18181a; /* EXT: hovered rows and cards */
 
-  /* brand */
-  --color-brand: #7b8cff;
+  /* EXT: brand accent (buttons, focus, the fair-value line) */
+  --color-brand: #8e9bff;
   --color-brand-strong: #5b6cff;
-  --color-brand-surface: rgba(123, 140, 255, 0.12);
+  --color-brand-surface: rgba(142, 155, 255, 0.12);
 
-  /* status */
+  /* EXT: button system (exempt from the spec: keeps the earlier look) */
+  --btn-font: "Geist", var(--font-family-primary);
+  --btn-font-size: 14px;
+  --btn-font-size-sm: 13px;
+  --btn-font-size-lg: 16px;
+  --btn-pad: 16px;
+  --btn-pad-sm: 12px;
+  --btn-pad-lg: 24px;
+  --btn-gap: 8px;
+  --btn-radius: 10px;
+  --btn-radius-sm: 8px;
+  --btn-radius-lg: 12px;
+
+  /* EXT: status */
   --color-status-yes: #34d399;
   --color-status-no: #fb7185;
   --color-status-warning: #fbbf24;
@@ -53,34 +75,40 @@
   --color-status-yes-surface: rgba(52, 211, 153, 0.1);
   --color-status-no-surface: rgba(251, 113, 133, 0.1);
   --color-status-warning-surface: rgba(251, 191, 36, 0.1);
-  --color-focus-ring: #a5b1ff;
+  --color-focus-ring: #e6e6e8;
 
   /* space */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 10px;
-  --space-4: 12px;
-  --space-5: 16px;
-  --space-6: 20px;
-  --space-7: 24px;
-  --space-8: 32px;
-  --space-9: 48px;
-  --space-10: 72px;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --space-7: 14px;
+  --space-8: 16px;
+  --space-9: calc(var(--space-8) * 2); /* EXT: layout gap */
+  --space-10: calc(var(--space-8) * 4); /* EXT: section gap */
 
-  /* radius */
-  --radius-xs: 8px;
-  --radius-sm: 12px;
-  --radius-lg: 16px;
+  /* EXT: radius */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-lg: 12px;
   --radius-md: 999px; /* pill */
 
   /* shadow */
-  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
-  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
-  --shadow-pop: 0 0 0 1px var(--color-border-strong), 0 16px 48px rgba(0, 0, 0, 0.55);
+  --shadow-1: rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px,
+    rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.3) 0px 20px 60px -20px;
+  --shadow-2: rgba(255, 255, 255, 0.28) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.14) 0px -2px 0px 0px inset,
+    rgba(0, 0, 0, 0.5) 0px 1px 2px 0px;
+  --shadow-3: rgba(0, 0, 0, 0.28) 0px -2px 6px 0px, rgba(0, 0, 0, 0.52) 0px -18px 44px -12px;
+  --shadow-4: none;
+  --shadow-pop: 0 0 0 1px var(--color-border-default), var(--shadow-1);
 
   /* motion */
-  --motion-duration-instant: 120ms;
-  --motion-duration-fast: 160ms;
+  --motion-duration-instant: 90ms;
+  --motion-duration-fast: 150ms;
+  --motion-duration-normal: 160ms;
+  --motion-duration-slow: 240ms;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -88,5 +116,7 @@
   :root {
     --motion-duration-instant: 0ms;
     --motion-duration-fast: 0ms;
+    --motion-duration-normal: 0ms;
+    --motion-duration-slow: 0ms;
   }
 }

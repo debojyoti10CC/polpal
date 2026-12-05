@@ -1,6 +1,7 @@
 import type { SwapDirection } from "@pm-amm/sdk";
 import { useEffect, useMemo, useState } from "react";
 import { PriceChart } from "../components/PriceChart";
+import { AgentAvatar, DecisionCard, GuardianCard } from "../components/agent";
 import { Coin, GuardBadges, StatusBadge, timeLeft } from "../components/market";
 import { AmountInput, Button, Empty, HealthBar, ProbBar, Segmented, Skeleton, useToast } from "../components/ui";
 import {
@@ -60,6 +61,10 @@ export function MarketPage({ id }: { id: string }) {
   const loans = user?.loans.filter((l) => l.market.listed.equals(m.listed)) ?? [];
   const loan = loans.find((l) => l.side === sideNum(side)) ?? null;
   const meta = agent?.markets[m.pmMarket.toBase58()];
+  const pmKey = m.pmMarket.toBase58();
+  const memo = (agent?.decisions ?? []).filter((d) => d.subject === pmKey).reverse().slice(0, 6);
+  const mine = new Set((user?.loans ?? []).map((l) => l.address.toBase58()));
+  const myAlerts = (agent?.guardian ?? []).filter((a) => mine.has(a.loan));
   const ref: MarketRef = { pmMarket: m.pmMarket, listed: m.listed, pm: m.pm };
 
   const tabs: { id: Tab; label: string }[] = [
@@ -115,7 +120,14 @@ export function MarketPage({ id }: { id: string }) {
           <PricePanel m={m} />
           {meta && (
             <section className="card stack" aria-labelledby="agent-h">
-              <h3 id="agent-h">How the agent priced this market</h3>
+              <div className="row" style={{ gap: "var(--space-6)", flexWrap: "nowrap" }}>
+                <AgentAvatar size={28} />
+                <h3 id="agent-h" style={{ flex: 1 }}>
+                  Agent memo
+                </h3>
+                {meta.tier && <span className="badge brand">Tier {meta.tier.tier}</span>}
+                {meta.group && <span className="badge plain">{meta.group}</span>}
+              </div>
               <dl className="kv">
                 <dt>Asset (CoinGecko id)</dt>
                 <dd>{meta.coingeckoId}</dd>
@@ -135,7 +147,28 @@ export function MarketPage({ id }: { id: string }) {
                     <dd>{pctNum(meta.openingFairPrice)}</dd>
                   </>
                 )}
+                {meta.tier && (
+                  <>
+                    <dt>Risk limits</dt>
+                    <dd>
+                      Max LTV {bps(meta.tier.maxLtvBps)} · liquidation {bps(meta.tier.liqThresholdBps)} · ceiling $
+                      {meta.tier.ceiling.toLocaleString("en-US")}
+                    </dd>
+                    <dt>Why this tier</dt>
+                    <dd className="break">{meta.tier.reason}</dd>
+                  </>
+                )}
               </dl>
+              {memo.length > 0 && (
+                <div className="decisions">
+                  {memo.map((d) => (
+                    <DecisionCard key={d.id} d={d} />
+                  ))}
+                </div>
+              )}
+              {myAlerts.map((a) => (
+                <GuardianCard key={a.loan} a={a} showOwner={false} />
+              ))}
               <p className="xs muted">
                 Fair value = Φ((ln(S/K) − σ²T/2) / (σ√T)): the probability that the price ends above the strike under a
                 lognormal model. Resolution uses the first CoinGecko data point at or after the end time.

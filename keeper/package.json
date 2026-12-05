@@ -4,6 +4,7 @@
   "type": "commonjs",
   "scripts": {
     "keeper": "tsx src/keeper.ts",
+    "screen": "tsx src/scripts/screen.ts",
     "setup:pool": "tsx src/scripts/setup-pool.ts",
     "create:market": "tsx src/scripts/create-market.ts",
     

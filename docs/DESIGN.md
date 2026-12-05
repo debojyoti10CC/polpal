@@ -1,73 +1,118 @@
-# Kimia — UI design guidance (applied to the PolyLend / Market Agent web app)
+# Rugo Markets design system
 
-Source: design spec supplied by the team. The web app (market list, market detail, borrow/repay, liquidation feed, agent feed) must follow these tokens and rules.
+Implemented in `app/src/styles/tokens.css` (tokens) and `app/src/styles/app.css` (components).
 
 ## Mission
-Create implementation-ready, token-driven UI guidance for Kimia that is optimized for consistency, accessibility, and fast delivery across documentation site.
 
-## Brand
-- Product/brand: Kimia
-- URL: https://beta.kimia.live/
-- Audience: developers and technical teams
-- Product surface: documentation site
+Token-driven UI for a dashboard web app, optimized for consistency, accessibility and fast delivery.
 
-## Style Foundations
-- Visual style: structured, tokenized, content-first
-- Main font style: `font.family.primary=Poppins`, `font.family.stack=Poppins, Poppins Fallback, ui-sans-serif, system-ui, sans-serif`, `font.size.base=16px`, `font.weight.base=400`, `font.lineHeight.base=24px`
-- Typography scale: `font.size.xs=11px`, `font.size.sm=12px`, `font.size.md=13px`, `font.size.lg=14px`, `font.size.xl=15px`, `font.size.2xl=16px`, `font.size.3xl=20px`
-- Color palette: `color.text.primary=#f4f4f5`, `color.text.secondary=#8b8b93`, `color.text.tertiary=oklab(0.967428 0.000417888 -0.00125271 / 0.8)`, `color.text.inverse=oklab(0.967428 0.000417888 -0.00125271 / 0.9)`, `color.surface.base=#000000`, `color.surface.muted=#101013`, `color.surface.raised=#1f1f24`, `color.surface.strong=oklab(0.241417 0.00256452 -0.00909808 / 0.6)`, `color.border.strong=#2a2a30`
-- Spacing scale: `space.1=6px`, `space.2=8px`, `space.3=10px`, `space.4=12px`, `space.5=16px`, `space.6=20px`, `space.7=24px`, `space.8=32px`
-- Radius/shadow/motion tokens: `radius.xs=8px`, `radius.sm=12px`, `radius.md=26843500px` | `shadow.1=rgba(0, 0, 0, 0.55) 0px 2px 4px 0px inset, rgba(255, 255, 255, 0.08) 0px -1px 0px 0px inset, rgba(255, 255, 255, 0.06) 0px 1px 0px 0px`, `shadow.2=rgba(255, 255, 255, 0.45) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.22) 0px -2px 4px 0px inset, rgba(0, 0, 0, 0.45) 0px 3px 0px 0px, rgba(0, 0, 0, 0.4) 0px 6px 12px 0px` | `motion.duration.instant=120ms`, `motion.duration.fast=150ms`
+- Audience: authenticated users and operators.
+- Product surface: dashboard web app.
+- Visual style: structured, tokenized, content-first.
 
-## Accessibility
-- Target: WCAG 2.2 AA
-- Keyboard-first interactions required.
-- Focus-visible rules required.
-- Contrast constraints required.
+## Exception: buttons
 
-## Writing Tone
-Concise, confident, implementation-focused.
+Buttons keep their own system and are exempt from the type, spacing and shadow tokens below:
 
-## Rules: Do
-- Use semantic tokens, not raw hex values, in component guidance.
-- Every component must define states for default, hover, focus-visible, active, disabled, loading, and error.
-- Component behavior should specify responsive and edge-case handling.
-- Interactive components must document keyboard, pointer, and touch behavior.
-- Accessibility acceptance criteria must be testable in implementation.
+- Font: Geist.
+- Sizes: 14px text and 40px height (default); 13px and 32px (small); 16px and 48px (large).
+- Padding: 16, 12 and 24px. Radius: 10, 8 and 12px.
+- Variants: primary (brand gradient), secondary, ghost, yes, no, white.
 
-## Rules: Don't
-- Do not allow low-contrast text or hidden focus indicators.
-- Do not introduce one-off spacing or typography exceptions.
-- Do not use ambiguous labels or non-descriptive actions.
-- Do not ship component guidance without explicit state rules.
+The values live in the `--btn-*` tokens.
 
-## Guideline Authoring Workflow
-1. Restate design intent in one sentence.
-2. Define foundations and semantic tokens.
-3. Define component anatomy, variants, interactions, and state behavior.
-4. Add accessibility acceptance criteria with pass/fail checks.
-5. Add anti-patterns, migration notes, and edge-case handling.
-6. End with a QA checklist.
+## Foundations
 
-## Required Output Structure
-- Context and goals.
-- Design tokens and foundations.
-- Component-level rules (anatomy, variants, states, responsive behavior).
-- Accessibility requirements and testable acceptance criteria.
-- Content and tone standards with examples.
-- Anti-patterns and prohibited implementations.
-- QA checklist.
+### Typography
 
-## Component Rule Expectations
-- Include keyboard, pointer, and touch behavior.
-- Include spacing and typography token requirements.
-- Include long-content, overflow, and empty-state handling.
-- Include known page component density: buttons (23), links (13), navigation (4), inputs (2), cards (1).
+- `font.family.primary` = Die Grotesk B. The stack is Die Grotesk B, ui-sans-serif, system-ui, -apple-system, sans-serif.
+  - Die Grotesk B is a licensed typeface. If its webfont files are present, it is used. Otherwise the stack falls back to Inter Tight.
+- `font.size.base` = 16px, `font.weight.base` = 400, `font.lineHeight.base` = 24px.
+- Scale:
 
-- Extraction diagnostics: Audience and product surface inference confidence is low; verify generated brand context.
+| Token | Size |
+|---|---|
+| xs | 12px |
+| sm | 12.6px |
+| md | 13px |
+| lg | 13.4px |
+| xl | 14px |
+| 2xl | 14.8px |
+| 3xl | 15px |
+| 4xl | 15.8px |
 
-## Quality Gates
-- Every non-negotiable rule must use "must".
-- Every recommendation should use "should".
-- Every accessibility rule must be testable in implementation.
-- Teams should prefer system consistency over local visual exceptions.
+Extensions:
+
+- Display sizes for titles: 20px for sections, 28px for pages, and clamp(40px, 6vw, 64px) for the hero.
+- A mono stack (Geist Mono) with tabular figures for every number.
+
+### Color
+
+| Token | Value |
+|---|---|
+| text.primary | #e6e6e8 |
+| text.secondary | #c4c4c7 |
+| text.tertiary | #8a8a8e |
+| surface.base | #000000 |
+| surface.raised | #060606 |
+| surface.muted | #111112 |
+| surface.strong | oklab(0.925504 0.000797033 -0.00255537 / 0.3) |
+| border.default | #262629 |
+
+Extensions:
+
+- Status colors: YES #34d399, NO #fb7185, warning #fbbf24, info #7dd3fc, and their 10% surfaces.
+- A brand accent, #8e9bff, used only for buttons, focus, and the fair-value chart line.
+
+### Spacing
+
+| Token | Value |
+|---|---|
+| space.1 | 2px |
+| space.2 | 4px |
+| space.3 | 6px |
+| space.4 | 8px |
+| space.5 | 10px |
+| space.6 | 12px |
+| space.7 | 14px |
+| space.8 | 16px |
+
+Layout gaps are multiples of `space.8`: 32px and 64px.
+
+### Shadow and motion
+
+- `shadow.1` is the card drop: `rgba(0,0,0,0.3) 0 20px 60px -20px`.
+- `shadow.2` is the inset highlight.
+- `shadow.3` is for upward sheets.
+- `shadow.4` is none.
+- Motion: instant 90ms, fast 150ms, normal 160ms, slow 240ms. All motion is 0ms under `prefers-reduced-motion`.
+
+## Accessibility (WCAG 2.2 AA)
+
+- Interaction must be keyboard-first.
+- Every interactive element must show a visible focus ring: a 2px outline in `focus-ring`.
+- Text must meet 4.5:1 contrast on base and muted surfaces. Large text must meet 3:1.
+- Color must never be the only signal. YES/NO, health and alerts always carry a text label.
+- Touch targets must be at least 24px. Buttons are 32 to 48px.
+
+## Rules
+
+Do:
+
+- Use semantic tokens, not raw hex values.
+- Every component must define default, hover, focus-visible, active, disabled, loading and error states.
+- Specify responsive and edge-case handling: long names wrap with `overflow-wrap: anywhere`, tables scroll horizontally, and empty states give a next action.
+
+Don't:
+
+- Use low-contrast text or hidden focus indicators.
+- Add one-off spacing or typography values.
+- Use ambiguous labels. Write "Lock collateral and borrow", not "Submit".
+
+## QA checklist
+
+- [ ] No raw colors or sizes in components, except the `--btn-*` button system.
+- [ ] Tab through every page: focus is always visible and the order is logical.
+- [ ] Every action shows a loading state, and every failure shows a plain error.
+- [ ] Every list and table has an empty state with a next action.
+- [ ] At 375px wide there is no horizontal page scroll.

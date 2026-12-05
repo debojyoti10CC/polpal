@@ -9,6 +9,7 @@ import { getSigma, getUsdPrice } from "./coingecko";
 import { fairPrice, strikeForTarget } from "./fair-price";
 import { collateralVaultPda, listedMarketPda, poolPda, type Ctx } from "./polylend";
 import { riskParamsFor } from "./scripts/common";
+import type { Tier } from "./research";
 
 export const fmtStrike = (k: number) => (k >= 100 ? Math.round(k).toString() : k >= 1 ? k.toFixed(2) : k.toPrecision(3));
 
@@ -21,6 +22,9 @@ export interface CreateMarketOpts {
   ceiling: number;
   /** Fixed strike; default puts the opening fair YES price at ~50%. */
   strike?: number;
+  /** Agent-chosen listing limits (risk tier). */
+  tier?: Tier;
+  group?: string;
 }
 
 export async function createAndListMarket(ctx: Ctx, o: CreateMarketOpts, log: (...a: unknown[]) => void = console.log) {
@@ -57,6 +61,10 @@ export async function createAndListMarket(ctx: Ctx, o: CreateMarketOpts, log: (.
     createdAt: Math.floor(Date.now() / 1000),
     openingFairPrice: fair,
     sigma: sg.sigma,
+    ...(o.tier && {
+      tier: { tier: o.tier.tier, maxLtvBps: o.tier.maxLtvBps, liqThresholdBps: o.tier.liqThresholdBps, ceiling: o.tier.ceiling, reason: o.tier.reason },
+    }),
+    ...(o.group && { group: o.group }),
   };
   saveMarketMeta(meta);
 
@@ -64,7 +72,7 @@ export async function createAndListMarket(ctx: Ctx, o: CreateMarketOpts, log: (.
   const pool = poolPda();
   const listed = listedMarketPda(pool, pmMarket);
   const sig = await ctx.program.methods
-    .listMarket(riskParamsFor(durationSecs, o.ceiling))
+    .listMarket(riskParamsFor(durationSecs, o.tier?.ceiling ?? o.ceiling, o.tier ?? {}))
     .accountsStrict({
       admin: ctx.payer.publicKey,
       pool,
@@ -79,5 +87,5 @@ export async function createAndListMarket(ctx: Ctx, o: CreateMarketOpts, log: (.
     })
     .rpc();
   log(`created "${question}" pm-AMM ${marketPda} (id ${marketId}), listed ${listed.toBase58()} tx ${sig}`);
-  return { meta, listed, sig, evidence: [px.evidence, sg.evidence] };
+  return { meta, listed, sig, evidence: [px.evidence, sg.evidence], spot: px.price, fair, sigma: sg.sigma, px, sg };
 }

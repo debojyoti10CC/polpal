@@ -28,13 +28,17 @@ export const DEFAULT_RATES = {
  * Risk parameters scaled to the market's lifetime so short demo markets still
  * show the ramp, cutoff and forced close. Production markets use the PRD defaults.
  */
-export function riskParamsFor(durationSecs: number, debtCeilingUsdc: number) {
+export function riskParamsFor(
+  durationSecs: number,
+  debtCeilingUsdc: number,
+  limits: { maxLtvBps?: number; liqThresholdBps?: number; liqBonusBps?: number } = {},
+) {
   const day = 86_400;
   const long = durationSecs >= 3 * day;
   return {
-    maxLtvBps: 4_000,
-    liqThresholdBps: 5_500,
-    liqBonusBps: 800,
+    maxLtvBps: limits.maxLtvBps ?? 4_000,
+    liqThresholdBps: limits.liqThresholdBps ?? 5_500,
+    liqBonusBps: limits.liqBonusBps ?? 800,
     closeFactorBps: 5_000,
     emaAlphaBps: 2_000,
     maxDivergenceBps: 1_500,

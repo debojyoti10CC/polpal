@@ -89,9 +89,65 @@ export interface AgentFeed {
       resolution?: { side: "yes" | "no"; priceUsd?: number; pointTs?: number; hash?: string; sig?: string; external?: boolean };
       /** [ts, poolYes, fairYes, spotUsd], about every 2 minutes, recorded by the keeper. */
       history?: [number, number, number | null, number | null][];
+      tier?: { tier: string; maxLtvBps: number; liqThresholdBps: number; ceiling: number; reason: string };
+      group?: string;
     }
   >;
   events?: { ts: number; kind: string; text: string; market?: string; sig?: string }[];
+  decisions?: Decision[];
+  guardian?: GuardianAlert[];
+}
+
+export interface DecisionInput {
+  name: string;
+  value: number | string;
+  unit?: string;
+  source:
+    | { kind: "coingecko"; endpoint: string; params?: Record<string, string>; fetchedAt: string }
+    | { kind: "chain"; account: string }
+    | { kind: "computed"; formula: string };
+}
+
+export interface Decision {
+  id: string;
+  ts: number;
+  kind: "screen" | "create" | "skip" | "risk-tier" | "guard" | "alert" | "liquidate" | "resolve" | "write-off";
+  subject: string;
+  title: string;
+  inputs: DecisionInput[];
+  rule: string;
+  outcome: string;
+  sig?: string;
+  data?: { rows?: ScreenRow[]; screen?: string };
+}
+
+export interface ScreenRow {
+  id: string;
+  symbol: string;
+  price: number;
+  volume: number;
+  mcap: number;
+  change24h: number;
+  group: "core" | "long-tail";
+  status: "picked" | "eligible" | "live" | "filtered";
+  reason?: string;
+}
+
+export interface GuardianAlert {
+  loan: string;
+  owner: string;
+  market: string;
+  question: string;
+  side: "YES" | "NO";
+  health: number;
+  debt: number;
+  liqYes: number;
+  liqSpot: number;
+  spot: number;
+  distance: number;
+  level: "ok" | "watch" | "critical" | "liquidatable";
+  text: string;
+  ts: number;
 }
 
 const nowSecs = () => Math.floor(Date.now() / 1000);

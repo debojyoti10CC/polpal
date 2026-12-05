@@ -1,4 +1,5 @@
 import { ConnectActions } from "../components/WalletButton";
+import { GuardianCard } from "../components/agent";
 import { Empty, Skeleton, Stat } from "../components/ui";
 import { useData } from "../lib/data";
 import { healthText, healthTone, usdc } from "../lib/format";
@@ -6,7 +7,8 @@ import { useWallet } from "../lib/wallet";
 import { LoanSummary } from "./Market";
 
 export function PortfolioPage() {
-  const { user, markets, loading } = useData();
+  const { user, markets, loading, agent } = useData();
+  const alertFor = new Map((agent?.guardian ?? []).map((a) => [a.loan, a]));
   const { wallet } = useWallet();
 
   if (!wallet) {
@@ -71,6 +73,7 @@ export function PortfolioPage() {
                   {l.market.name}
                 </a>
                 <LoanSummary l={l} />
+                {alertFor.get(l.address.toBase58()) && <GuardianCard a={alertFor.get(l.address.toBase58())!} showOwner={false} />}
               </div>
             ))
           )}

@@ -1,3 +1,4 @@
+import { Identicon } from "./Identicon";
 import { useEffect, useRef, useState } from "react";
 import { airdropSol, claimFaucet, explainError } from "../lib/client";
 import { explorerAddr } from "../lib/config";
@@ -78,7 +79,7 @@ export function WalletButton() {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        {wallet && <Avatar seed={wallet.publicKey.toBase58()} />}
+        {wallet && <Identicon seed={wallet.publicKey.toBase58()} size={20} />}
         {wallet && user && <span className="num small">{usdc(user.usdc)}</span>}
         <span className={wallet ? "muted small mono" : undefined}>{label}</span>
       </Button>
