@@ -127,3 +127,11 @@ Devnet runs Agave 4.x and rejects SBPF v0–v2 deploys from current toolchains. 
 ## Attribution
 
 Price data is provided by [CoinGecko](https://www.coingecko.com/en/api). Markets run on [pm-AMM](https://pm-amm-devnet.vercel.app) (Paradigm's dynamic pm-AMM on Solana).
+
+### Automatic mUSDC fee relay (devnet prototype)
+
+The shared app sender uses normal SOL payment above a conservative 0.01 SOL balance threshold. Below it, the app requests a server-built quote and asks approval for a 0.10 mUSDC charge before wallet signing. The atomic transaction funds the user up to 0.01 SOL (instruction-level rent payers remain the user), collects mUSDC, and performs the app action. Unused SOL remains in the user wallet. This is a fixed devnet subsidy, not a market-priced SOL conversion or exact rent estimator. Actions requiring more funding fail simulation; use the existing SOL drip.
+
+Enable with `RELAYER_ENABLED=1`, `DRY_RUN=0`, and `PORT=8787` in the keeper environment. Fund the configured keeper wallet with devnet SOL above `GAS_RESERVE_SOL` and initialize its mUSDC associated token account first. Hosted apps use the relay next to their configured gas/feed endpoint. Never run a second market keeper alongside an existing one.
+
+The relayer restricts top-level programs/signers, rejects sponsor account references, pins messages to short-lived quotes, verifies user signatures, simulates before submission, and reserves a 0.1 SOL process-lifetime budget. It is disabled by default. Restart resets budget/rate counters: use durable accounting, stronger abuse controls and a dedicated low-balance signer before public hosting. Failed submissions can still cost sponsor SOL. Wallet and successful zero-SOL devnet flows have not yet been tested.

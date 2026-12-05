@@ -12,7 +12,7 @@
     "demo:crash": "tsx src/scripts/demo-crash.ts",
     "status": "tsx src/scripts/status.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/risk.test.ts"
+    "test": "tsx --test src/*.test.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",
