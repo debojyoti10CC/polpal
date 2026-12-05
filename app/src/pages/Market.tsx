@@ -31,21 +31,29 @@ const human = (micro: bigint) => Number(micro) / 1e6;
 const sideNum = (s: Side) => (s === "yes" ? SIDE_YES : SIDE_NO);
 const sideName = (n: number) => (n === SIDE_YES ? "YES" : "NO");
 
-/** Up-right (or down-right) arrow drawn on a 7×7 pixel grid. */
-const ARROW_PX: [number, number][] = [
-  [0, 2], [0, 3], [0, 4], [0, 5], [0, 6],
-  [1, 5], [1, 6], [2, 6], [3, 6], [4, 6],
-  [1, 4], [2, 5], [2, 4], [3, 4], [3, 3], [4, 3], [4, 2], [5, 2], [5, 1], [6, 1], [6, 0],
-];
+/** Up-right arrow on a 9×9 pixel grid: thick corner bracket plus a 2-px diagonal. */
+const ARROW_PX: [number, number][] = (() => {
+  const px = new Set<string>();
+  for (let c = 3; c <= 8; c++) for (const r of [0, 1]) px.add(`${r},${c}`);
+  for (let r = 0; r <= 5; r++) for (const c of [7, 8]) px.add(`${r},${c}`);
+  for (let k = 0; k <= 7; k++) {
+    px.add(`${1 + k},${7 - k}`);
+    if (6 - k >= 0) px.add(`${1 + k},${6 - k}`);
+  }
+  return [...px].map((k) => k.split(",").map(Number) as [number, number]);
+})();
+
 function PixelArrow({ down }: { down?: boolean }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 7 7" shapeRendering="crispEdges" fill="currentColor">
+    <svg className="px-arrow" viewBox="0 0 9 9" shapeRendering="crispEdges" fill="currentColor" aria-hidden="true">
       {ARROW_PX.map(([r, c]) => (
-        <rect key={`${r}-${c}`} x={c} y={down ? 6 - r : r} width="1" height="1" />
+        <rect key={`${r}-${c}`} x={c + 0.08} y={(down ? 8 - r : r) + 0.08} width="0.84" height="0.84" />
       ))}
     </svg>
   );
 }
+
+const METER_CELLS = 20;
 
 export function MarketPage({ id }: { id: string }) {
   const { markets, loading, user, agent } = useData();
@@ -87,6 +95,7 @@ export function MarketPage({ id }: { id: string }) {
     .map((l) => ({ value: Number(l.liqYesPrice) / 1e6, label: `${sideName(l.side)} loan liquidation`, tone: "no" as const }));
   if (m.fairPrice > 0n) markers.push({ value: Number(m.fairPrice) / 1e6, label: "Fair", tone: "muted" });
   const strike = meta?.strike;
+  const odds = (s: Side) => (s === "yes" ? m.state.price : 1 - m.state.price);
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "trade", label: "Trade" },
@@ -218,13 +227,13 @@ export function MarketPage({ id }: { id: string }) {
                 </button>
               ))}
             </div>
-            <div className="outcomes" role="radiogroup" aria-label="Outcome side">
+            <div className="oc-grid" role="radiogroup" aria-label="Outcome side">
               {(["yes", "no"] as Side[]).map((s) => (
                 <button
                   key={s}
                   type="button"
                   role="radio"
-                  className={s}
+                  className={`oc ${s}`}
                   aria-checked={side === s}
                   onClick={() => setSide(s)}
                   onKeyDown={(e) => {
@@ -235,19 +244,22 @@ export function MarketPage({ id }: { id: string }) {
                   }}
                   tabIndex={side === s ? 0 : -1}
                 >
-                  <span className="outcome-icon" aria-hidden="true">
+                  <span className="oc-top">
                     <PixelArrow down={s === "no"} />
+                    <span className="num oc-price">{(odds(s) * 100).toFixed(1)}¢</span>
                   </span>
-                  <span className="outcome-name">
-                    {s === "yes" ? "Yes" : "No"}{" "}
-                    <span className="num">{((s === "yes" ? m.state.price : 1 - m.state.price) * 100).toFixed(1)}¢</span>
-                  </span>
-                  <span className="outcome-sub">
+                  <span className="oc-name">{s === "yes" ? "Yes" : "No"}</span>
+                  <span className="oc-sub">
                     {strike !== undefined
                       ? `${s === "yes" ? "Ends above" : "Ends below"} $${strike.toLocaleString("en-US")}`
                       : s === "yes"
                         ? "Event happens"
                         : "Event does not happen"}
+                  </span>
+                  <span className="oc-meter" aria-hidden="true">
+                    {Array.from({ length: METER_CELLS }, (_, i) => (
+                      <i key={i} className={i < Math.round(odds(s) * METER_CELLS) ? "on" : undefined} />
+                    ))}
                   </span>
                 </button>
               ))}
