@@ -1465,15 +1465,13 @@ footer.foot a {
   display: inline-grid;
   place-items: center;
   flex: none;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-muted);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--color-surface-muted), 0 8px 24px -8px rgba(0, 0, 0, 0.9);
 }
 .identicon {
   display: block;
-  border-radius: var(--radius-xs);
-  image-rendering: pixelated;
+  flex: none;
+  border-radius: 50%;
 }
 .agent-loop ol {
   display: grid;
