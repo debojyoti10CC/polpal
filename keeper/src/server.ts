@@ -8,6 +8,7 @@ import http from "http";
 import path from "path";
 import { LAMPORTS_PER_SOL, PublicKey, SystemProgram } from "@solana/web3.js";
 import { cfg } from "./config";
+import { relay } from "./relayer";
 import { sendIxs, type Ctx } from "./polylend";
 
 // --------------------------------------------------------------- gas drip
@@ -63,6 +64,17 @@ export function startServer(lastTick: () => number, ctx?: Ctx) {
         res.end(body);
       };
       if (req.method === "OPTIONS") return send(204, "");
+      if (url.startsWith("/relay/") && req.method === "POST" && ctx) {
+        try {
+          let raw = "";
+          for await (const chunk of req) {
+            raw += chunk;
+            if (raw.length > 12_000) return send(413, JSON.stringify({ error: "body too large" }));
+          }
+          const result = await relay(ctx, url.slice(7), JSON.parse(raw));
+          return send(200, JSON.stringify(result));
+        } catch (e) { return send(400, JSON.stringify({ error: (e as Error).message })); }
+      }
       if (url === "/gas" && req.method === "POST" && ctx) {
         let raw = "";
         for await (const chunk of req) {

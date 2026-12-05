@@ -128,6 +128,28 @@ export async function send(wallet: AppWallet, ixs: TransactionInstruction[], cu 
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");
   tx.recentBlockhash = blockhash;
   tx.feePayer = wallet.publicKey;
+  const balance = await connection.getBalance(wallet.publicKey);
+  const networkFee = (await connection.getFeeForMessage(tx.compileMessage())).value;
+  if (networkFee === null) throw new Error("Could not estimate network fee; retry.");
+  // Instruction-level rent payers remain the user; relay funding covers up to 0.01 SOL.
+  const rentReserve = 10_000_000;
+  if (balance < Math.max(networkFee, rentReserve)) {
+    const base = config.gasUrl.replace(/\/gas$/, "/relay/");
+    const post = async (action: string, body: object) => {
+      const response = await fetch(base + action, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Relayer unavailable. Get devnet SOL from the wallet menu.");
+      return result;
+    };
+    const quote = await post("prepare", { wallet: wallet.publicKey.toBase58(), transaction: tx.serialize({ requireAllSignatures: false }).toString("base64") });
+    if (!window.confirm(`Your SOL balance is low. Pay ${quote.feeMusdc} mUSDC for this transaction? Includes devnet SOL funding for fees and account rent; unused SOL stays in your wallet.`)) throw new Error("You rejected the mUSDC fee.");
+    const sponsored = Transaction.from(Buffer.from(quote.transaction, "base64"));
+    const signed = await wallet.signTransaction(sponsored);
+    const result = await post("submit", { id: quote.id, transaction: signed.serialize({ requireAllSignatures: false }).toString("base64") });
+    const confirmed = await connection.confirmTransaction({ signature: result.signature, blockhash: quote.blockhash, lastValidBlockHeight: quote.lastValidBlockHeight }, "confirmed");
+    if (confirmed.value.err) throw new Error(`transaction failed: ${JSON.stringify(confirmed.value.err)}`);
+    return result.signature;
+  }
   const signed = await wallet.signTransaction(tx);
   const sig = await connection.sendRawTransaction(signed.serialize(), { skipPreflight: false });
   const res = await connection.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
