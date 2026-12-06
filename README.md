@@ -126,7 +126,7 @@ npm run dev        # http://localhost:5173 (proxies /gas to a keeper started wit
 npm run build      # static build in app/dist
 ```
 
-- **Connect a wallet:** Phantom, Solflare or Backpack set to devnet, or a burner wallet stored in the browser.
+- **Connect:** Privy login (email, Google or X creates an embedded Solana wallet), or an external Solana wallet through Privy. Set `VITE_PRIVY_APP_ID` (public). Allowed origins are set in the Privy dashboard.
 - **Get test funds:** the wallet menu claims 1,000 mUSDC from the pm-AMM faucet and requests devnet SOL.
 - **RPC:** the public devnet RPC rate-limits hard. Set `VITE_RPC_URL` in `app/.env` to a Helius devnet URL. Use a domain-restricted key, because `VITE_*` values ship to the browser.
 - **CoinGecko key:** stays server-side in `keeper/.env`. The app only reads on-chain prices and the keeper's public feed, which contains no secrets.

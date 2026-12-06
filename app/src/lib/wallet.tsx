@@ -16,13 +16,14 @@ import {
   stdSigner,
   type StdWallet,
 } from "./wallet-standard";
+import { usePrivyBridge } from "./privy";
 
 type AnyTx = Transaction | VersionedTransaction;
 
 export interface AppWallet {
   publicKey: PublicKey;
   label: string;
-  kind: "burner" | "injected";
+  kind: "burner" | "injected" | "privy";
   icon?: string;
   signTransaction<T extends AnyTx>(tx: T): Promise<T>;
   signAllTransactions<T extends AnyTx>(txs: T[]): Promise<T[]>;
@@ -109,6 +110,8 @@ interface WalletCtx {
   connecting: boolean;
   error: string | null;
   connectBurner(): void;
+  /** Privy email / social login with an embedded wallet (null when not configured). */
+  connectPrivy: (() => void) | null;
   connectInjected(name: string): Promise<void>;
   disconnect(): void;
   /** Export the burner secret key (so users can import it elsewhere). */
@@ -124,6 +127,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [std, setStd] = useState<StdWallet[]>([]);
   const unsub = useRef<(() => void) | null>(null);
+  const privy = usePrivyBridge();
+  const [privyMode, setPrivyMode] = useState(() => localStorage.getItem(LAST_KEY) === "privy");
 
   // Discover Wallet Standard wallets; they can register at any time after load.
   useEffect(() => {
@@ -159,6 +164,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const connectBurner = useCallback(() => {
+    setPrivyMode(false);
     setWallet(burnerWallet(loadBurner(true)!));
     localStorage.setItem(LAST_KEY, "burner");
     setError(null);
@@ -174,6 +180,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
     setConnecting(true);
     setError(null);
+    setPrivyMode(false);
     try {
       if (sw) await useStd(sw, false);
       else {
@@ -190,8 +197,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, [useStd]);
 
+  const connectPrivy = useCallback(() => {
+    setModalOpen(false);
+    setError(null);
+    setWallet(null);
+    setPrivyMode(true);
+    localStorage.setItem(LAST_KEY, "privy");
+    if (!privy.authenticated) privy.login();
+  }, [privy]);
+
   const disconnect = useCallback(() => {
     const last = localStorage.getItem(LAST_KEY);
+    if (last === "privy") {
+      setPrivyMode(false);
+      localStorage.removeItem(LAST_KEY);
+      privy.logout().catch(() => {});
+      return;
+    }
     unsub.current?.();
     unsub.current = null;
     const sw = getWallets().find((w) => w.name === last);
@@ -203,7 +225,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         .catch(() => {});
     localStorage.removeItem(LAST_KEY);
     setWallet(null);
-  }, []);
+  }, [privy]);
 
   // Restore the last session: burner silently; injected only if already trusted.
   useEffect(() => {
@@ -227,21 +249,25 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const burnerSecret = useCallback(() => localStorage.getItem(BURNER_KEY), []);
 
+  // Privy session: the embedded wallet is the active wallet.
+  const active = privyMode ? privy.wallet : wallet;
+
   const value = useMemo(
     () => ({
-      wallet,
+      wallet: active,
       options,
       modalOpen,
-      openModal: () => setModalOpen(true),
+      openModal: privy.enabled ? connectPrivy : () => setModalOpen(true),
       closeModal: () => setModalOpen(false),
       connecting,
       error,
       connectBurner,
+      connectPrivy: privy.enabled ? connectPrivy : null,
       connectInjected,
       disconnect,
       burnerSecret,
     }),
-    [wallet, options, modalOpen, connecting, error, connectBurner, connectInjected, disconnect, burnerSecret],
+    [active, options, modalOpen, connecting, error, connectBurner, privy.enabled, connectPrivy, connectInjected, disconnect, burnerSecret],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

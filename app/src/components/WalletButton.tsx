@@ -152,16 +152,13 @@ export function WalletButton() {
   );
 }
 
-/** Inline connect buttons for empty states: the wallet picker, plus a burner. */
+/** Inline connect button for empty states. */
 export function ConnectActions() {
-  const { connectBurner, openModal } = useWallet();
+  const { openModal } = useWallet();
   return (
     <div className="row" style={{ justifyContent: "center" }}>
       <Button size="small" variant="primary" onClick={openModal}>
         Connect wallet
-      </Button>
-      <Button size="small" variant="secondary" onClick={connectBurner}>
-        Use a burner wallet
       </Button>
     </div>
   );

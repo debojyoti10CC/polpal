@@ -5,6 +5,7 @@ import { ConnectModal } from "./components/ConnectModal";
 import { config, explorerAddr } from "./lib/config";
 import { DataProvider, useData } from "./lib/data";
 import { WalletProvider } from "./lib/wallet";
+import { PrivyRoot } from "./lib/privy";
 import { ActivityPage } from "./pages/Activity";
 import { AgentPage } from "./pages/Agent";
 import { HomePage } from "./pages/Home";
@@ -60,7 +61,7 @@ function Shell() {
       </a>
       <div className="topbar-wrap">
         <header className="topbar">
-          <a className="brand" href="#/" aria-label="Rugo Markets home">
+          <a className="brand" href={config.siteUrl} aria-label="Rugo Markets home">
             <BrandMark />
             <span className="brand-name">Rugo Markets</span> <small>devnet</small>
           </a>
@@ -120,30 +121,20 @@ function Shell() {
 }
 
 export function BrandMark() {
-  return (
-    <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-      <defs>
-        <linearGradient id="bm" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#a5b1ff" />
-          <stop offset="1" stopColor="#5b6cff" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill="url(#bm)" />
-      <path d="M11 23V9h6a4.5 4.5 0 0 1 0 9h-6m5 0 5 5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      
-    </svg>
-  );
+  return <img className="brand-mark" src="/rugo-logo-128.png" alt="" width={26} height={26} />;
 }
 
 export function App() {
   return (
     <ToastProvider>
-      <WalletProvider>
-        <DataProvider>
-          <Shell />
-          <ConnectModal />
-        </DataProvider>
-      </WalletProvider>
+      <PrivyRoot>
+        <WalletProvider>
+          <DataProvider>
+            <Shell />
+            <ConnectModal />
+          </DataProvider>
+        </WalletProvider>
+      </PrivyRoot>
     </ToastProvider>
   );
 }

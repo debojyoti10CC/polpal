@@ -11,7 +11,7 @@ const norm = (n: string) => n.toLowerCase().replace(/\s+wallet$/, "");
  * a devnet burner for people without a wallet.
  */
 export function ConnectModal() {
-  const { modalOpen, closeModal, options, connectInjected, connectBurner, connecting } = useWallet();
+  const { modalOpen, closeModal, options, connectInjected, connectBurner, connectPrivy, connecting } = useWallet();
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
 
@@ -51,6 +51,19 @@ export function ConnectModal() {
             ×
           </button>
         </div>
+
+        {connectPrivy && (
+          <button type="button" className="wallet-opt privy-opt" onClick={connectPrivy}>
+            <span className="privy-mark" aria-hidden="true">@</span>
+            <span className="wallet-opt-name">
+              Continue with email or social
+              <span className="xs muted" style={{ display: "block" }}>
+                Email, Google or X. A Solana wallet is created for you by Privy.
+              </span>
+            </span>
+            <span className="badge info">Easiest</span>
+          </button>
+        )}
 
         {options.length > 0 ? (
           <section className="stack" style={{ gap: "var(--space-3)" }} aria-label="Installed wallets">

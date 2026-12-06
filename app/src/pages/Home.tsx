@@ -8,7 +8,7 @@ import { useWallet } from "../lib/wallet";
 
 export function HomePage() {
   const { pool, markets, user, agent, loading, refresh } = useData();
-  const { wallet, connectBurner, openModal } = useWallet();
+  const { wallet, openModal } = useWallet();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const now = Math.floor(Date.now() / 1000);
@@ -38,17 +38,12 @@ export function HomePage() {
   const steps = [
     {
       title: "Connect a wallet",
-      body: "Any Solana wallet on devnet, or a burner.",
+      body: "Email, Google, X or any Solana wallet.",
       done: !!wallet,
       action: (
-        <div className="row">
-          <Button size="small" variant="primary" onClick={openModal}>
-            Connect
-          </Button>
-          <Button size="small" onClick={connectBurner}>
-            Burner
-          </Button>
-        </div>
+        <Button size="small" variant="primary" onClick={openModal}>
+          Connect
+        </Button>
       ),
     },
     {
