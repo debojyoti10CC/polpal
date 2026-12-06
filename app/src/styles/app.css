@@ -81,6 +81,22 @@ a:hover {
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 var(--space-7) var(--space-9);
+  /* Fill the space under the top bar so the footer stays at the bottom of the
+     viewport on short or loading pages. */
+  box-sizing: border-box;
+  width: 100%;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.shell > main {
+  flex: 1 0 auto;
 }
 
 .topbar-wrap {
