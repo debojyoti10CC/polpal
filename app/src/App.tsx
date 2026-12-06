@@ -8,13 +8,12 @@ import { WalletProvider } from "./lib/wallet";
 import { PrivyRoot } from "./lib/privy";
 import { ActivityPage } from "./pages/Activity";
 import { AgentPage } from "./pages/Agent";
-import { HomePage } from "./pages/Home";
 import { LendPage } from "./pages/Lend";
 import { MarketPage } from "./pages/Market";
 import { MarketsPage } from "./pages/Markets";
 import { PortfolioPage } from "./pages/Portfolio";
 
-/** Tiny hash router: #/, #/markets, #/market/<pmMarket>, #/lend, #/portfolio, #/activity, #/agent. */
+/** Tiny hash router: #/ and #/markets (markets list),  #/market/<pmMarket>, #/lend, #/portfolio, #/activity, #/agent. */
 function useRoute() {
   const get = () => window.location.hash.replace(/^#/, "") || "/";
   const [route, setRoute] = useState(get);
@@ -31,7 +30,7 @@ function useRoute() {
 }
 
 const NAV = [
-  { href: "#/markets", label: "Markets", match: (r: string) => r === "/markets" || r.startsWith("/market/") },
+  { href: "#/markets", label: "Markets", match: (r: string) => r === "/" || r === "/markets" || r.startsWith("/market/") },
   { href: "#/lend", label: "Lend", match: (r: string) => r === "/lend" },
   { href: "#/portfolio", label: "Portfolio", match: (r: string) => r === "/portfolio" },
   { href: "#/activity", label: "Activity", match: (r: string) => r === "/activity" },
@@ -46,9 +45,9 @@ function Shell() {
     document.title = `${titled} · Rugo Markets`;
   }, [titled]);
 
-  let page = <HomePage />;
-  if (route === "/markets") page = <MarketsPage />;
-  else if (route.startsWith("/market/")) page = <MarketPage id={route.slice("/market/".length)} />;
+  // No app landing page: the root shows the markets list. The landing lives on the site.
+  let page = <MarketsPage />;
+  if (route.startsWith("/market/")) page = <MarketPage id={route.slice("/market/".length)} />;
   else if (route === "/lend") page = <LendPage />;
   else if (route === "/portfolio") page = <PortfolioPage />;
   else if (route === "/activity") page = <ActivityPage />;
