@@ -24,7 +24,7 @@ import { BPS, PRICE_ONE, SIDE_NO, SIDE_YES, collateralPrice } from "../lib/risk"
 import { useAction } from "../lib/useAction";
 import { useWallet } from "../lib/wallet";
 
-type Tab = "trade" | "borrow" | "manage";
+type Tab = "borrow" | "trade" | "credit" | "manage";
 type Side = "yes" | "no";
 
 const human = (micro: bigint) => Number(micro) / 1e6;
@@ -98,9 +98,10 @@ export function MarketPage({ id }: { id: string }) {
   const odds = (s: Side) => (s === "yes" ? m.state.price : 1 - m.state.price);
 
   const tabs: { id: Tab; label: string }[] = [
+    { id: "borrow", label: "Borrow" },
     { id: "trade", label: "Trade" },
-    { id: "borrow", label: "Credit" },
-    { id: "manage", label: "Legacy repay" },
+    { id: "credit", label: "Credit" },
+    { id: "manage", label: "Repay" },
   ];
 
   return (
@@ -266,7 +267,8 @@ export function MarketPage({ id }: { id: string }) {
             </div>
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="stack">
               {tab === "trade" && <TradeForm m={m} mref={ref} side={side} />}
-              {tab === "borrow" && <RestrictedCreditPanel m={m} side={sideNum(side)} />}
+              {tab === "borrow" && <BorrowGuide m={m} mref={ref} side={side} loan={loan} />}
+              {tab === "credit" && <RestrictedCreditPanel m={m} side={sideNum(side)} />}
               {tab === "manage" && <ManageForm m={m} mref={ref} side={side} loan={loan} />}
             </div>
           </section>
