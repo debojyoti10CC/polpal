@@ -10,7 +10,7 @@ import idl from "./idl/prediction_credit.json";
 import type { PredictionCredit } from "./idl/prediction_credit";
 
 export const CREDIT_PROGRAM = new PublicKey(idl.address);
-export const WRAPPER_PROGRAM = new PublicKey("BznMEgKBBsKRRcXkomFQXJ4kfHe7mYDQt9vdxWCW8kch");
+export const WRAPPER_PROGRAM = new PublicKey("EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB");
 const readonly = { publicKey: Keypair.generate().publicKey, signTransaction: async <T,>(tx: T) => tx, signAllTransactions: async <T,>(txs: T[]) => txs };
 export const creditProgram = new Program<PredictionCredit>(idl as PredictionCredit, new AnchorProvider(connection, readonly as any, { commitment: "confirmed" }));
 const coder = new BorshInstructionCoder(idl as any);

@@ -31,7 +31,10 @@ async function main() {
   const pool = pda(LENDING_PROGRAM, "pool", backing);
   const poolState = await program.account.pool.fetch(pool);
   const balance = await connection.getBalance(wallet.publicKey);
-  const shown = JSON.parse(execFileSync("solana", ["program", "show", LENDING_PROGRAM.toBase58(), "--url", RPC, "--output", "json"], { encoding: "utf8" }));
+  // Upgrade authority from the program data account (no Solana CLI needed).
+  const programInfo = await connection.getAccountInfo(LENDING_PROGRAM);
+  const programData = programInfo ? await connection.getAccountInfo(new PublicKey(programInfo.data.subarray(4, 36))) : null;
+  const shown = { authority: programData && programData.data[12] === 1 ? new PublicKey(programData.data.subarray(13, 45)).toBase58() : null };
   console.log(JSON.stringify({ cluster: "devnet", wallet: wallet.publicKey.toBase58(), balanceSol: balance / 1e9, upgradeAuthority: shown.authority, poolAdmin: poolState.admin.toBase58() }, null, 2));
   assert.equal(shown.authority, wallet.publicKey.toBase58(), "Wrong upgrade-authority wallet. No deployment was attempted.");
   assert.ok(poolState.admin.equals(admin.publicKey), "Supply --admin-keypair with the pool-admin wallet path. No deployment was attempted.");
@@ -41,9 +44,11 @@ async function main() {
   assert.ok(load(wrapperKeyPath).publicKey.equals(WRAPPER_PROGRAM), "Wrapper program keypair mismatch");
   assert.ok(load(creditKeyPath).publicKey.equals(CREDIT_PROGRAM), "Credit program keypair mismatch");
   const binaries = ["rugo", "restricted_usdc", "prediction_credit"].map(name => resolve(root, `target/deploy/${name}.so`));
-  const required = (await Promise.all(binaries.map(file => connection.getMinimumBalanceForRentExemption(statSync(file).size + 45)))).reduce((a, b) => a + b, 0) + 300_000_000;
-  console.log(`Conservative deployment budget: ${(required / 1e9).toFixed(3)} devnet SOL (includes buffers and initialization margin).`);
-  assert.ok(balance >= required, "Insufficient devnet SOL for the conservative deployment budget. No deployment was attempted.");
+  if (!args.includes("--init-only")) {
+    const required = (await Promise.all(binaries.map(file => connection.getMinimumBalanceForRentExemption(statSync(file).size + 45)))).reduce((a, b) => a + b, 0) + 300_000_000;
+    console.log(`Conservative deployment budget: ${(required / 1e9).toFixed(3)} devnet SOL (includes buffers and initialization margin).`);
+    assert.ok(balance >= required, "Insufficient devnet SOL for the conservative deployment budget. No deployment was attempted.");
+  }
   const wrapperConfig = pda(WRAPPER_PROGRAM, "config", backing);
   const config = pda(CREDIT_PROGRAM, "config", pool);
   const wrapperExisting = await connection.getAccountInfo(wrapperConfig);
@@ -52,10 +57,15 @@ async function main() {
   if (!args.includes("--execute")) { console.log("Preflight passed. Re-run with --execute to deploy and initialize on devnet."); return; }
   const deploy = (file: string, programId: string) => execFileSync("solana", ["program", "deploy", file, "--program-id", programId,
     "--keypair", keypath, "--upgrade-authority", keypath, "--url", RPC, "--skip-feature-verify", "--max-sign-attempts", "20"], { stdio: "inherit" });
-  // Upgrade the lender FIRST: PDA-write-off protection is essential before enabling the adapter.
-  deploy(binaries[0], LENDING_PROGRAM.toBase58());
-  deploy(binaries[1], wrapperKeyPath);
-  deploy(binaries[2], creditKeyPath);
+  if (args.includes("--init-only")) {
+    // Programs already deployed (scripts/wsl-deploy.sh all): only initialize.
+    for (const id of [LENDING_PROGRAM, WRAPPER_PROGRAM, CREDIT_PROGRAM]) assert.ok((await connection.getAccountInfo(id))?.executable, `${id.toBase58()} is not deployed yet`);
+  } else {
+    // Upgrade the lender FIRST: PDA-write-off protection is essential before enabling the adapter.
+    deploy(binaries[0], LENDING_PROGRAM.toBase58());
+    deploy(binaries[1], wrapperKeyPath);
+    deploy(binaries[2], creditKeyPath);
+  }
   if (!creditExisting) {
     const authority = pda(CREDIT_PROGRAM, "authority", config);
     const tx = new Transaction().add(creditInstruction("initialize", [m(admin.publicKey, true, true), m(pool), m(backing), m(config, true), m(authority, true),

@@ -3,7 +3,7 @@ use anchor_spl::token::{
     self, Burn, FreezeAccount, Mint, MintTo, ThawAccount, Token, TokenAccount, Transfer,
 };
 
-declare_id!("BznMEgKBBsKRRcXkomFQXJ4kfHe7mYDQt9vdxWCW8kch");
+declare_id!("EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB");
 
 #[program]
 pub mod restricted_usdc {

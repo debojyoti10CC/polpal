@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Docs · Rugo Markets</title>
+    <meta name="description" content="How Rugo Markets works: borrowing, collateral pricing, liquidation, the market agent, contracts and the devnet demo." />
+    <link rel="icon" href="/assets/rugo-mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/site.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="Rugo Markets home">
+          <img src="/assets/rugo-mark.svg" alt="" width="28" height="28" />
+          Rugo Markets
+        </a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="/docs/" aria-current="page">Docs</a>
+          <a href="/whitepaper.pdf" class="hide-sm">Whitepaper</a>
+        </nav>
+        <a class="btn primary sm" data-app="" href="https://app-rugo.djyo.tech">Launch app</a>
+      </div>
+    </header>
+
+    <div class="wrap docs">
+      <nav class="toc" aria-label="On this page">
+        <a href="#overview">Overview</a>
+        <a href="#demo">Devnet demo</a>
+        <a href="#borrow">Borrowing</a>
+        <a href="#pricing">Collateral pricing</a>
+        <a href="#liquidation">Liquidation</a>
+        <a href="#lend">Lending</a>
+        <a href="#agent">Market agent</a>
+        <a href="#credit">Restricted credit</a>
+        <a href="#contracts">Contracts</a>
+        <a href="#run">Run it yourself</a>
+        <a href="#limits">Limits</a>
+      </nav>
+
+      <article class="prose">
+        <h1>Rugo Markets docs</h1>
+        <p>
+          Rugo Markets lets you borrow USDC against YES/NO tokens from prediction markets on Solana. It has three parts:
+          an Anchor lending program (<code>rugo</code>), a market agent that prices and runs markets from CoinGecko data,
+          and a web app. Everything runs on Solana devnet with test funds.
+        </p>
+
+        <h2 id="overview">Overview</h2>
+        <p>
+          Prediction-market positions are locked capital until the market resolves. Rugo Markets turns them into
+          collateral. You lock outcome tokens in a program vault, borrow USDC, and get your tokens back when you repay.
+        </p>
+        <table>
+          <thead><tr><th>Part</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Lending program</td><td>USDC pool with per-market LTV, health checks, liquidation and bad-debt write-off.</td></tr>
+            <tr><td>pm-AMM</td><td>The prediction-market AMM that issues YES/NO tokens and resolves markets.</td></tr>
+            <tr><td>Market agent</td><td>Opens markets, pushes prices, guards loans, liquidates and resolves.</td></tr>
+            <tr><td>Web app</td><td>Markets, borrowing, lending, portfolio, activity and the agent's decision trail.</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="demo">Devnet demo</h2>
+        <p>The whole loop takes about two minutes. No real funds are involved.</p>
+        <ol>
+          <li><strong>Open the app.</strong> <a data-app="" href="https://app-rugo.djyo.tech">app-rugo.djyo.tech</a></li>
+          <li>
+            <strong>Connect a wallet.</strong> Use Phantom, Solflare or Backpack set to devnet, or pick
+            <em>Burner wallet</em> for a throwaway key stored in your browser.
+          </li>
+          <li>
+            <strong>Get test funds.</strong> The wallet menu claims 1,000 mUSDC from the pm-AMM faucet and requests a
+            small devnet SOL drip for fees.
+          </li>
+          <li><strong>Pick a market.</strong> On <em>Markets</em>, open any live market. The chart shows pool price against the CoinGecko fair value.</li>
+          <li><strong>Buy YES or NO.</strong> On the <em>Trade</em> tab, pick a side and an amount, then buy.</li>
+          <li><strong>Borrow.</strong> On the <em>Borrow</em> tab, lock your tokens and borrow mUSDC. The health bar shows how far you are from liquidation.</li>
+          <li><strong>Watch the agent.</strong> <em>Portfolio</em> shows your loan with the agent's guardian card. <em>Agent</em> shows every decision with its CoinGecko inputs.</li>
+          <li><strong>Repay.</strong> On the <em>Repay</em> tab, repay and unlock your tokens.</li>
+        </ol>
+        <div class="note">
+          If <em>Borrow</em> says the divergence guard is on, the pool price and CoinGecko fair value disagree by more than
+          the limit. That is the protection working. Pick another market, or trade the pool toward fair value.
+        </div>
+
+        <h2 id="borrow">Borrowing</h2>
+        <ul>
+          <li>Each listed market has a max LTV. You can borrow up to <code>collateral value × max LTV</code>.</li>
+          <li>Health = collateral value × liquidation threshold ÷ debt. Below 1.0 the loan can be liquidated.</li>
+          <li>Interest accrues every second from a utilization-based rate curve.</li>
+          <li>Max LTV ramps down to zero before the borrow cutoff. Inside the final close buffer, any open loan can be closed.</li>
+          <li>You can repay in part or in full at any time. Full repayment unlocks all collateral.</li>
+        </ul>
+
+        <h2 id="pricing">Collateral pricing</h2>
+        <p>Outcome tokens are worth 0 or 1 at resolution, so the program values them conservatively:</p>
+        <pre><code>YES price = min(pool spot, EMA, fair)
+NO price  = 1 − max(pool spot, EMA, fair)
+fair      = Φ((ln(S/K) − σ²T/2) / (σ√T))</code></pre>
+        <p>
+          <code>S</code> is the CoinGecko spot price, <code>K</code> the strike, <code>σ</code> the 30-day annualized
+          volatility and <code>T</code> the time to expiry. The agent pushes the pool price and fair value on-chain every
+          tick. Prices older than the staleness limit block new borrows.
+        </p>
+        <h3>Divergence guard</h3>
+        <p>
+          New borrows and collateral withdrawals pause while the pool price and fair value differ by more than
+          <code>max_divergence_bps</code>. A large gap is the signature of pool manipulation, so the program refuses to
+          lend against it.
+        </p>
+
+        <h2 id="liquidation">Liquidation</h2>
+        <ul>
+          <li>Anyone can liquidate a loan with health below 1.0. The liquidator repays part of the debt and receives collateral plus a bonus.</li>
+          <li>The agent liquidates atomically: it seizes the collateral and sells it on pm-AMM in the same transaction, so it never holds inventory.</li>
+          <li>If a loan's side loses at resolution, its remaining debt is written off and lenders absorb the loss.</li>
+        </ul>
+
+        <h2 id="lend">Lending</h2>
+        <p>
+          Lenders deposit mUSDC into the pool and earn the supply rate. Supply APR = borrow APR × utilization × (1 − reserve
+          factor). Withdraw any time while the pool has free cash.
+        </p>
+
+        <h2 id="agent">Market agent</h2>
+        <p>The agent is the keeper process. It uses the CoinGecko API and leaves an auditable record for each step.</p>
+        <table>
+          <thead><tr><th>Step</th><th>What happens</th></tr></thead>
+          <tbody>
+            <tr><td>Screen</td><td>Picks liquid coins with no live market, using CoinGecko market data.</td></tr>
+            <tr><td>Price</td><td>Sets the strike so the opening fair price is about 50%, then creates and lists the market.</td></tr>
+            <tr><td>Tier</td><td>Assigns a risk tier per market, which sets its LTV.</td></tr>
+            <tr><td>Guard</td><td>Pushes pool price and fair value on-chain; flags divergence.</td></tr>
+            <tr><td>Protect</td><td>Watches every loan's health and liquidates when it falls below 1.0.</td></tr>
+            <tr><td>Settle</td><td>Resolves from the first CoinGecko price at or after expiry and writes the evidence hash in a Memo.</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Resolution evidence is public at <code>/evidence/&lt;market&gt;.json</code> on the agent API. Anyone can re-fetch
+          the CoinGecko data, hash it and check it against the on-chain memo. The CoinGecko API key stays on the server and
+          never reaches the browser.
+        </p>
+
+        <h2 id="credit">Restricted credit</h2>
+        <p>
+          Restricted credit is a second borrowing mode. Borrowed funds stay inside a program-owned escrow and can only buy
+          YES/NO tokens in the same market. Sales repay debt first. After resolution anyone can settle the position; profits
+          are released only once debt is zero. This keeps borrowed money inside the market it was lent against.
+        </p>
+
+        <h2 id="contracts">Contracts (devnet)</h2>
+        <table>
+          <thead><tr><th>Name</th><th>Address</th></tr></thead>
+          <tbody>
+            <tr><td>Rugo lending program</td><td><code>5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj</code></td></tr>
+            <tr><td>Prediction credit adapter</td><td><code>Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN</code></td></tr>
+            <tr><td>Restricted USDC wrapper</td><td><code>EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB</code></td></tr>
+            <tr><td>USDC pool</td><td><code>Akpwy6e4Vz8Z2f5AV1BhnkczbKAiYe5o32jusHiMyV5D</code></td></tr>
+            <tr><td>pm-AMM program</td><td><code>GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y</code></td></tr>
+            <tr><td>mUSDC mint</td><td><code>3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ</code></td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="run">Run it yourself</h2>
+        <h3>Agent (keeper)</h3>
+        <pre><code>cd keeper
+cp .env.example .env      # set COINGECKO_API_KEY; never commit it
+npm install
+PORT=8787 npm run keeper  # price pushes, liquidations, agent feed on :8787
+npm run status            # pool, markets, loans</code></pre>
+        <h3>Web app</h3>
+        <pre><code>cd app
+npm install
+npm run dev               # http://localhost:5173</code></pre>
+        <h3>Programs</h3>
+        <pre><code>wsl -d Ubuntu-24.04 -- bash scripts/wsl-build.sh test   # unit tests + SBPF v3 build
+wsl -d Ubuntu-24.04 -- bash scripts/wsl-deploy.sh       # upgrade on devnet</code></pre>
+
+        <h2 id="limits">Limits</h2>
+        <ul>
+          <li>Unaudited prototype on devnet. Do not use with real funds.</li>
+          <li>Devnet pools are thin, so pool prices move slowly and the divergence guard can block borrowing on some markets.</li>
+          <li>The public devnet RPC rate-limits; heavy use can show stale data for a few seconds.</li>
+          <li>The agent and the program upgrade authority are trusted.</li>
+        </ul>
+        <p>Full design and math: <a href="/whitepaper.pdf">whitepaper (PDF)</a>.</p>
+      </article>
+    </div>
+
+    <footer>
+      <div class="wrap">
+        <span>Rugo Markets · Solana devnet prototype · Prices by <a href="https://www.coingecko.com/en/api">CoinGecko</a></span>
+        <nav aria-label="Footer">
+          <a href="/">Home</a>
+          <a data-app="" href="https://app-rugo.djyo.tech">App</a>
+          <a href="/whitepaper.pdf">Whitepaper</a>
+        </nav>
+      </div>
+    </footer>
+    <script src="/assets/links.js"></script>
+  </body>
+</html>

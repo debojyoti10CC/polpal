@@ -1,6 +1,6 @@
 # Prediction credit — complete local contract loop
 
-Program: `BZFi63oBcx3tN9aSWWAVyF6zAYNC3XWxYtCaugeZ9uFc`
+Program: `Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN`
 
 **Unaudited prototype. Not deployed to devnet/mainnet. No real funds.** The frontend's market Credit tab now uses this adapter for opening positions, collateral, borrowing, escrow trading, repayment, settlement and withdrawal. Legacy loans retain a separate repayment tab. The Credit tab stays disabled until the adapter is initialized on-chain; it does not silently fall back to unrestricted borrowing. Portfolio lists restricted balances separately from legacy loans.
 

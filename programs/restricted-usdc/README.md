@@ -21,7 +21,7 @@ cargo build-sbf --manifest-path programs/restricted-usdc/Cargo.toml
 solana-test-validator --ledger /tmp/polpal-wrapper-ledger \
   --rpc-port 18999 --faucet-port 19900 --gossip-port 18800 \
   --dynamic-port-range 18801-18830 \
-  --bpf-program BznMEgKBBsKRRcXkomFQXJ4kfHe7mYDQt9vdxWCW8kch target/deploy/restricted_usdc.so
+  --bpf-program EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB target/deploy/restricted_usdc.so
 # In another terminal:
 cd keeper && npx tsx src/scripts/test-restricted-usdc.ts
 ```

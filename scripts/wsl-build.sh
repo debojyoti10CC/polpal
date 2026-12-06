@@ -16,6 +16,9 @@ rsync -a --delete \
   "$SRC/" "$DST/"
 # Keep the program keypair stable so the program ID never changes.
 cp "$SRC/target/deploy/rugo-keypair.json" "$DST/target/deploy/rugo-keypair.json"
+# Restricted-credit program keys live outside the repo (scripts/wsl-program-keys.sh).
+cp "$HOME/.config/solana/polpal-restricted-usdc.json" "$DST/target/deploy/restricted_usdc-keypair.json"
+cp "$HOME/.config/solana/polpal-prediction-credit.json" "$DST/target/deploy/prediction_credit-keypair.json"
 
 cd "$DST"
 if [ "${1:-}" = "test" ]; then
@@ -23,14 +26,19 @@ if [ "${1:-}" = "test" ]; then
 fi
 # Devnet (Agave 4.x) rejects SBPF v0/v1 deploys; build v3 with platform-tools v1.57.
 anchor build
-cargo build-sbf --arch "${SBF_ARCH:-v3}" --tools-version "${SBF_TOOLS:-v1.57}" --manifest-path programs/rugo/Cargo.toml --sbf-out-dir target/deploy
+for crate in rugo restricted-usdc prediction-credit; do
+  cargo build-sbf --arch "${SBF_ARCH:-v3}" --tools-version "${SBF_TOOLS:-v1.57}" --manifest-path "programs/$crate/Cargo.toml" --sbf-out-dir target/deploy
+done
 
 mkdir -p "$SRC/target/deploy" "$SRC/target/idl" "$SRC/target/types"
-cp target/deploy/rugo.so "$SRC/target/deploy/"
-cp target/idl/rugo.json "$SRC/target/idl/"
-cp target/types/rugo.ts "$SRC/target/types/" 2>/dev/null || true
-mkdir -p "$SRC/keeper/src/idl"
-cp target/idl/rugo.json target/types/rugo.ts "$SRC/keeper/src/idl/"
-mkdir -p "$SRC/app/src/lib/idl"
-cp target/idl/rugo.json target/types/rugo.ts "$SRC/app/src/lib/idl/"
-echo "built: $(ls -la target/deploy/rugo.so)"
+mkdir -p "$SRC/keeper/src/idl" "$SRC/app/src/lib/idl"
+for name in rugo restricted_usdc prediction_credit; do
+  cp "target/deploy/$name.so" "$SRC/target/deploy/"
+  cp "target/idl/$name.json" "$SRC/target/idl/"
+  cp "target/types/$name.ts" "$SRC/target/types/" 2>/dev/null || true
+done
+for name in rugo prediction_credit; do
+  cp "target/idl/$name.json" "target/types/$name.ts" "$SRC/keeper/src/idl/"
+  cp "target/idl/$name.json" "target/types/$name.ts" "$SRC/app/src/lib/idl/"
+done
+ls -la target/deploy/*.so

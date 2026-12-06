@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import { PublicKey, SystemProgram, TransactionInstruction, type AccountMeta } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 
-export const CREDIT_PROGRAM = new PublicKey("BZFi63oBcx3tN9aSWWAVyF6zAYNC3XWxYtCaugeZ9uFc");
-export const WRAPPER_PROGRAM = new PublicKey("BznMEgKBBsKRRcXkomFQXJ4kfHe7mYDQt9vdxWCW8kch");
+export const CREDIT_PROGRAM = new PublicKey("Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN");
+export const WRAPPER_PROGRAM = new PublicKey("EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB");
 export const LENDING_PROGRAM = new PublicKey("5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj");
 export const PM_PROGRAM = new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
 export const creditPda = (program: PublicKey, ...seeds: (Buffer | Uint8Array)[]) => PublicKey.findProgramAddressSync(seeds, program)[0];

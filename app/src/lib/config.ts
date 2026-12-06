@@ -18,6 +18,8 @@ export const config = {
     (/^https?:/.test(import.meta.env.VITE_AGENT_FEED_URL ?? "")
       ? import.meta.env.VITE_AGENT_FEED_URL.replace(/agent-feed\.json$/, "gas")
       : "/gas"),
+  /** Landing site with docs and the whitepaper. */
+  siteUrl: import.meta.env.VITE_SITE_URL || "https://rugo.djyo.tech",
   pollMs: 10_000,
 };
 

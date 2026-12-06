@@ -13,8 +13,8 @@ import { cfg } from "../config";
 
 const PROGRAMS: Record<string, string> = {
   rugo: "5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj",
-  prediction_credit: "BZFi63oBcx3tN9aSWWAVyF6zAYNC3XWxYtCaugeZ9uFc",
-  restricted_usdc: "BznMEgKBBsKRRcXkomFQXJ4kfHe7mYDQt9vdxWCW8kch",
+  prediction_credit: "Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN",
+  restricted_usdc: "EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB",
 };
 const PROBE = ["borrow", "settle_resolved_loan", "write_off_bad_debt"];
 const UPGRADEABLE_LOADER = new PublicKey("BPFLoaderUpgradeab1e11111111111111111111111");

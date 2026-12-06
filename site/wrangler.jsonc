@@ -1,0 +1,12 @@
+// Landing site, docs and whitepaper at rugo.djyo.tech (static assets only).
+// Deploy: app/node_modules/.bin/wrangler deploy --config site/wrangler.jsonc
+{
+  "$schema": "../app/node_modules/wrangler/config-schema.json",
+  "name": "rugo-site",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "rugo.djyo.tech", "custom_domain": true }]
+}

@@ -6,7 +6,7 @@ import { Connection, Keypair, PublicKey, SystemProgram, Transaction, Transaction
 import { TOKEN_PROGRAM_ID, createMint, getOrCreateAssociatedTokenAccount, mintTo, getAccount, getMint, createTransferInstruction } from "@solana/spl-token";
 
 const connection = new Connection("http://127.0.0.1:18999", "confirmed");
-const program = new PublicKey("BznMEgKBBsKRRcXkomFQXJ4kfHe7mYDQt9vdxWCW8kch");
+const program = new PublicKey("EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB");
 const admin = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(process.env.HOME + "/.config/solana/id.json", "utf8"))));
 const user = Keypair.generate();
 const pda = (...seeds: Buffer[]) => PublicKey.findProgramAddressSync(seeds, program)[0];

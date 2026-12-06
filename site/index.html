@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rugo Markets — Borrow against your predictions</title>
+<meta name="description" content="Rugo Markets: borrow USDC against pm-AMM prediction-market positions on Solana. Markets are created, priced and resolved by an agent using CoinGecko data.">
+<link rel="stylesheet" href="rugo.css">
+<link rel="icon" href="assets/rugo-mark.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <nav class="nav frame" aria-label="Primary">
+    <a class="brand" href="index.html" aria-label="Rugo Markets home"><img src="assets/rugo-mark.svg" width="24" height="24" alt="">Rugo Markets</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
+    <div class="nav-links" id="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#agent">Agent</a>
+      <a href="#faq">FAQ</a>
+      <a href="#devnet">Devnet</a>
+      <a href="docs/">Docs</a>
+      <a href="whitepaper.pdf">Whitepaper</a>
+      <a class="btn btn-primary nav-cta" data-app="" href="https://app-rugo.djyo.tech">Launch app <span aria-hidden="true">→</span></a>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+  <!-- HERO -->
+  <section class="hero frame" aria-labelledby="hero-title">
+    <!-- Dither art (dither.js, WebGL2). Sits bottom-right, behind the copy. Props are set in the module script at the end of the page. -->
+    <div class="hero-dither" id="hero-dither" aria-hidden="true"></div>
+
+    <div class="hero-copy">
+      <p class="eyebrow hero-badge"><i class="sq"></i>Live on Solana devnet</p>
+      <h1 id="hero-title">Borrow against<br><span class="grad">your predictions.</span></h1>
+      <p class="hero-sub">Keep your YES/NO position. Borrow USDC against it.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" data-app="/#/markets" href="https://app-rugo.djyo.tech/#/markets">Start borrowing <span aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="#lend">Earn as a lender</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOGOS -->
+  <section class="logos-band" aria-labelledby="logos-title">
+    <div class="frame logos-head"><p class="eyebrow" id="logos-title"><i class="sq"></i>Built on</p></div>
+    <div class="marquee" tabindex="0" aria-label="Technology logos. Focus to pause.">
+      <div class="marquee-track">
+        <ul class="marquee-group">
+          <li><img src="assets/stack/solana.svg" alt="Solana" class="logo-wide"></li>
+          <li><span class="logo-word">pm-AMM</span></li>
+          <li><img src="assets/stack/coingecko.ico" alt="" class="logo-mark logo-raster"><span>CoinGecko</span></li>
+          <li><img src="assets/stack/helius.svg" alt="Helius" class="logo-wide"></li>
+          <li><span class="logo-word">Anchor</span></li>
+        </ul>
+        <ul class="marquee-group" aria-hidden="true">
+          <li><img src="assets/stack/solana.svg" alt="" class="logo-wide"></li>
+          <li><span class="logo-word">pm-AMM</span></li>
+          <li><img src="assets/stack/coingecko.ico" alt="" class="logo-mark logo-raster"><span>CoinGecko</span></li>
+          <li><img src="assets/stack/helius.svg" alt="" class="logo-wide"></li>
+          <li><span class="logo-word">Anchor</span></li>
+        </ul>
+      </div>
+    </div>
+    <p class="frame fineprint">Price data by CoinGecko. Markets run on pm-AMM, Paradigm's dynamic AMM on Solana.</p>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="section frame split" id="how" aria-labelledby="how-title">
+    <div class="split-left">
+      <p class="eyebrow"><i class="sq"></i>How it works</p>
+      <h2 id="how-title">Capital locked in a bet.<br><span class="dim">Unlocked without selling.</span></h2>
+      <p class="lede">Selling a position costs fees, slippage and your view. Rugo lends USDC against it instead, and liquidates through the same pm-AMM pool.</p>
+    </div>
+    <ol class="numbered">
+      <li>
+        <span class="num">01</span>
+        <div><h3>Trade a price market</h3><p>"Will SOL be above $K at time T?" Buy YES or NO on a market the agent opened on pm-AMM.</p></div>
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 12l4-4 3 3 5-6"/><path d="M10 5h4v4"/></svg></span>
+      </li>
+      <li>
+        <span class="num">02</span>
+        <div><h3>Deposit as collateral</h3><p>Lock your YES/NO tokens in an isolated loan. One loan per market and side.</p></div>
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg></span>
+      </li>
+      <li>
+        <span class="num">03</span>
+        <div><h3>Borrow USDC</h3><p>Collateral is valued at the lowest of pool price, EMA and CoinGecko fair value. Max LTV ramps to zero before expiry.</p></div>
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.5v7M10 6H7a1.25 1.25 0 0 0 0 2.5h2A1.25 1.25 0 0 1 9 11H6"/></svg></span>
+      </li>
+      <li>
+        <span class="num">04</span>
+        <div><h3>Repay, or get liquidated through pm-AMM</h3><p>Repay before the cutoff and withdraw. Unhealthy loans are liquidated and the seized tokens sold on pm-AMM in one transaction.</p></div>
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 4h10l-2-2M14 12H4l2 2"/></svg></span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- COLLATERAL + AGENT -->
+  <section class="section frame" id="agent" aria-labelledby="agent-title">
+    <p class="eyebrow"><i class="sq"></i>Under the hood</p>
+    <h2 id="agent-title">Priced fairly. <span class="dim">Resolved with receipts.</span></h2>
+    <div class="cards">
+      <article class="card">
+        <div class="card-top"><span class="eyebrow">01 / Collateral value</span><span class="tag">Example</span></div>
+        <h3>Three prices. The lowest one counts.</h3>
+        <p>Pushing the pool price up does not raise your borrowing power.</p>
+        <div class="readout">
+          <span class="eyebrow">YES collateral price</span>
+          <strong>0.37<span> USDC</span></strong>
+          <div class="gauge"><i style="left:37%"></i><b style="left:41%"></b></div>
+          <div class="gauge-labels"><span>min(pool, EMA, fair)</span><span>pool</span></div>
+          <dl>
+            <div><dt>Pool spot</dt><dd>0.41</dd></div>
+            <div><dt>EMA</dt><dd>0.39</dd></div>
+            <div><dt>CoinGecko fair value</dt><dd>0.37</dd></div>
+          </dl>
+        </div>
+        <p class="formula">Fair = Φ((ln(S/K) − σ²T/2) / (σ√T))</p>
+      </article>
+      <article class="card">
+        <div class="card-top"><span class="eyebrow">02 / Market Agent</span><span class="tag">Autonomous</span></div>
+        <h3>Creates, prices and resolves on its own.</h3>
+        <p>A keeper runs the agent loop next to price pushes and liquidations.</p>
+        <ol class="steps">
+          <li><span class="step-dot">◎</span><div><span class="eyebrow">Scout</span><h4>Keeps live markets open.</h4><p>Picks SOL, BTC, ETH, JUP or BONK and sets the strike so fair price opens near 50%.</p></div></li>
+          <li><span class="step-dot">↗</span><div><span class="eyebrow">Monitor</span><h4>Pushes pool and fair price on-chain.</h4><p>Borrowing pauses when the two diverge: the signature of pool manipulation.</p></div></li>
+          <li><span class="step-dot">✓</span><div><span class="eyebrow">Resolve</span><h4>Settles with a verifiable receipt.</h4><p>The CoinGecko evidence JSON's SHA-256 goes in a memo, in the same transaction as resolve_market.</p></div></li>
+        </ol>
+      </article>
+    </div>
+  </section>
+
+  <!-- LEND -->
+  <section class="section frame split" id="lend" aria-labelledby="lend-title">
+    <div class="split-left">
+      <p class="eyebrow"><i class="sq"></i>For lenders</p>
+      <h2 id="lend-title">Idle USDC.<br><span class="dim">Earning from borrowers.</span></h2>
+      <p class="lede">Deposit into the pool and earn interest paid by borrowers.</p>
+    </div>
+    <ol class="numbered">
+      <li>
+        <span class="num">01</span>
+        <div><h3>Share-based pool</h3><p>Deposit and withdraw USDC with share accounting and virtual-share protection.</p></div>
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 16 16"><ellipse cx="8" cy="4" rx="5" ry="2"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/></svg></span>
+      </li>
+      <li>
+        <span class="num">02</span>
+        <div><h3>Kinked rate model</h3><p>Borrow rates rise with utilization, with a reserve factor.</p></div>
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 14h12M2 13l7-3 5-7"/></svg></span>
+      </li>
+      <li>
+        <span class="num">03</span>
+        <div><h3>Bad debt is written off</h3><p>Loans whose collateral side lost are cleared after resolution.</p></div>
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 1.5 14 4v4c0 3.5-2.6 5.6-6 6.5C4.6 13.6 2 11.5 2 8V4z"/></svg></span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section frame split" id="faq" aria-labelledby="faq-title">
+    <div class="split-left">
+      <p class="eyebrow"><i class="sq"></i>The details</p>
+      <h2 id="faq-title">Good questions.<br><span class="dim">Clear answers.</span></h2>
+    </div>
+    <div class="faq-list">
+      <details><summary><span class="num">01</span><span>Which markets can I borrow against?</span><i aria-hidden="true">+</i></summary><p>Price markets only: "Will a token be above a strike at a set time?" CoinGecko can price and settle these objectively. The agent opens them on pm-AMM.</p></details>
+      <details><summary><span class="num">02</span><span>How is collateral valued?</span><i aria-hidden="true">+</i></summary><p>YES is valued at min(pool spot, EMA, CoinGecko fair value). NO is valued at 1 − max of the same three. New borrows and collateral withdrawals pause when pool and fair price diverge by more than the market's limit.</p></details>
+      <details><summary><span class="num">03</span><span>What happens near expiry?</span><i aria-hidden="true">+</i></summary><p>Max LTV ramps down to zero before expiry, and every loan can be closed inside the final close buffer. Resolved markets are valued at 1 or 0 straight from the pm-AMM account.</p></details>
+      <details><summary><span class="num">04</span><span>How do I check a resolution?</span><i aria-hidden="true">+</i></summary><p>The first CoinGecko price point at or after expiry decides the outcome. Its evidence JSON is published, and its SHA-256 is in a Memo instruction in the resolving transaction. Re-fetch, hash and compare.</p></details>
+      <details><summary><span class="num">05</span><span>How do I try it?</span><i aria-hidden="true">+</i></summary><p>Connect Phantom, Solflare or Backpack on devnet, or use a burner wallet. The wallet menu claims 1,000 test mUSDC and requests devnet SOL.</p></details>
+    </div>
+  </section>
+
+  <!-- DEVNET -->
+  <section class="section frame" id="devnet" aria-labelledby="devnet-title">
+    <p class="eyebrow"><i class="sq"></i>Live on devnet</p>
+    <h2 id="devnet-title">Verified end to end. <span class="dim">Borrow, crash, liquidate.</span></h2>
+    <dl class="addresses">
+      <div><dt>Rugo Markets program</dt><dd>5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj</dd></div>
+      <div><dt>USDC pool</dt><dd>Akpwy6e4Vz8Z2f5AV1BhnkczbKAiYe5o32jusHiMyV5D</dd></div>
+      <div><dt>pm-AMM program</dt><dd>GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y</dd></div>
+      <div><dt>mUSDC mint</dt><dd>3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ</dd></div>
+      <div><dt>Prediction credit adapter</dt><dd>Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN</dd></div>
+      <div><dt>Restricted USDC wrapper</dt><dd>EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB</dd></div>
+    </dl>
+  </section>
+
+  <!-- CTA -->
+  <section class="section frame cta">
+    <h2>Keep your view. Use your capital.</h2>
+    <div class="hero-actions">
+      <a class="btn btn-primary" data-app="" href="https://app-rugo.djyo.tech">Launch app <span aria-hidden="true">→</span></a>
+      <a class="btn btn-ghost" href="#agent">See the agent</a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="frame footer-inner">
+    <div>
+      <a class="brand" href="index.html" aria-label="Rugo Markets home"><img src="assets/rugo-mark.svg" width="24" height="24" alt="">Rugo Markets</a>
+      <p class="footer-tag">Borrow against your predictions. Keep your position.</p>
+    </div>
+    <nav aria-label="Footer" class="footer-cols">
+      <div><p class="eyebrow">Protocol</p><a href="#how">How it works</a><a href="#agent">Market Agent</a><a href="#lend">Lend</a></div>
+      <div><p class="eyebrow">Product</p><a data-app="" href="https://app-rugo.djyo.tech">Launch app</a><a href="docs/">Docs</a><a href="whitepaper.pdf">Whitepaper</a><a href="#devnet">Devnet addresses</a><a href="#faq">FAQ</a></div>
+      <div><p class="eyebrow">Data</p><a href="https://www.coingecko.com/en/api" rel="noopener">CoinGecko API</a><a href="https://pm-amm-devnet.vercel.app" rel="noopener">pm-AMM</a></div>
+    </nav>
+  </div>
+  <p class="frame fineprint footer-note">Devnet only. Test tokens have no value. Price data by CoinGecko.</p>
+</footer>
+
+<script src="assets/links.js"></script>
+<script type="module">
+import { mountDither } from './dither.js';
+const ditherEl = document.getElementById('hero-dither');
+if (ditherEl) mountDither(ditherEl, {
+  palette: ['#07080a', '#0d2a57', '#24508f', '#4d7cfe', '#8fb5ea'],
+  ditherMode: 'bayer',
+  colorNum: 4,
+  pixelSize: 3,
+  scale: 1.2,
+  waveSpeed: 0.04,
+  waveFrequency: 3,
+  waveAmplitude: 0.3,
+  mouseEffect: 'reveal',
+  mouseRadius: 0.3
+});
+</script>
+<script>
+(() => {
+  const t = document.querySelector('.nav-toggle'), l = document.getElementById('nav-links');
+  t.addEventListener('click', () => {
+    const open = t.getAttribute('aria-expanded') === 'true';
+    t.setAttribute('aria-expanded', String(!open));
+    l.classList.toggle('is-open', !open);
+  });
+  l.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { t.setAttribute('aria-expanded', 'false'); l.classList.remove('is-open'); }));
+
+  // Scroll reveal: slide sections up as they enter the viewport.
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const groups = [
+    ['.section .eyebrow, .section h2, .lede', 'reveal-left'],
+    ['.numbered li', 'reveal-right'],
+    ['.cards .card', ''],
+    ['.addresses > div', ''],
+    ['.faq-list details', 'reveal-right'],
+    ['.cta .hero-actions', ''],
+    ['.footer-inner > div, .footer-cols > div', '']
+  ];
+  const io = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('is-in');
+    io.unobserve(e.target);
+  }), { rootMargin: '0px 0px -10% 0px', threshold: 0 });
+  groups.forEach(([sel, dir]) => {
+    document.querySelectorAll(sel).forEach(el => {
+      // stagger siblings that share a parent
+      const sibs = [...el.parentElement.children].filter(c => c.matches(sel));
+      el.style.setProperty('--i', sibs.indexOf(el));
+      el.classList.add('reveal');
+      if (dir) el.classList.add(dir);
+      io.observe(el);
+    });
+  });
+})();
+</script>
+</body>
+</html>

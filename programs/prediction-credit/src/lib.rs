@@ -12,7 +12,7 @@ use rugo::{
 };
 use restricted_usdc::program::RestrictedUsdc;
 
-declare_id!("BZFi63oBcx3tN9aSWWAVyF6zAYNC3XWxYtCaugeZ9uFc");
+declare_id!("Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN");
 
 #[program]
 pub mod prediction_credit {

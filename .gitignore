@@ -15,3 +15,6 @@ keeper/decisions.json
 whitepaper/build/
 *.aux
 *.log
+
+# Local-only env overrides
+.env.*.local

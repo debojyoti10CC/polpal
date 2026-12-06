@@ -32,8 +32,8 @@ if node -e 'const s=require("net").connect(18999,"127.0.0.1");s.on("connect",()=
 fi
 solana-test-validator --ledger "$ledger" --rpc-port 18999 --faucet-port 19900 \
   --gossip-port 18800 --dynamic-port-range 18801-18830 \
-  --bpf-program BznMEgKBBsKRRcXkomFQXJ4kfHe7mYDQt9vdxWCW8kch target/deploy/restricted_usdc.so \
-  --bpf-program BZFi63oBcx3tN9aSWWAVyF6zAYNC3XWxYtCaugeZ9uFc target/deploy/prediction_credit.so \
+  --bpf-program EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB target/deploy/restricted_usdc.so \
+  --bpf-program Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN target/deploy/prediction_credit.so \
   --bpf-program 5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj target/deploy/rugo.so \
   --bpf-program GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y "$cache/pm-amm.so" \
   --bpf-program metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s "$cache/metadata.so" \

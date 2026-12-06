@@ -70,6 +70,9 @@ function Shell() {
                 {n.label}
               </a>
             ))}
+            <a href={`${config.siteUrl}/docs/`} target="_blank" rel="noreferrer">
+              Docs
+            </a>
           </nav>
           <WalletButton />
         </header>
@@ -88,6 +91,19 @@ function Shell() {
             Program{" "}
             <a className="mono break" href={explorerAddr(config.rugoProgramId.toBase58())} target="_blank" rel="noreferrer">
               {config.rugoProgramId.toBase58()}
+            </a>
+          </span>
+          <span>
+            <a href={config.siteUrl} target="_blank" rel="noreferrer">
+              About
+            </a>{" "}
+            ·{" "}
+            <a href={`${config.siteUrl}/docs/`} target="_blank" rel="noreferrer">
+              Docs
+            </a>{" "}
+            ·{" "}
+            <a href={`${config.siteUrl}/whitepaper.pdf`} target="_blank" rel="noreferrer">
+              Whitepaper
             </a>
           </span>
           <span>
