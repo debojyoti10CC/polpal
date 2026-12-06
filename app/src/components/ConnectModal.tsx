@@ -58,7 +58,7 @@ export function ConnectModal() {
             <span className="wallet-opt-name">
               Continue with email or social
               <span className="xs muted" style={{ display: "block" }}>
-                Email, Google or X. A Solana wallet is created for you by Privy.
+                Sign in with an available method. Privy creates a Solana wallet for you.
               </span>
             </span>
             <span className="badge info">Easiest</span>

@@ -6,11 +6,11 @@
  *
  * Disabled (no provider mounted) when VITE_PRIVY_APP_ID is not set.
  */
-import { PrivyProvider, usePrivy } from "@privy-io/react-auth";
+import { PrivyProvider, useLogin, usePrivy } from "@privy-io/react-auth";
 import { toSolanaWalletConnectors, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions, devnet } from "@solana/kit";
 import { PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { config } from "./config";
 import type { AppWallet } from "./wallet";
 
@@ -18,6 +18,7 @@ export interface PrivyBridge {
   enabled: boolean;
   ready: boolean;
   authenticated: boolean;
+  error: string | null;
   /** The embedded Solana wallet, once the user is logged in and it exists. */
   wallet: AppWallet | null;
   login(): void;
@@ -28,6 +29,7 @@ const OFF: PrivyBridge = {
   enabled: false,
   ready: true,
   authenticated: false,
+  error: null,
   wallet: null,
   login: () => {},
   logout: async () => {},
@@ -41,7 +43,12 @@ const APP_ID = import.meta.env.VITE_PRIVY_APP_ID as string | undefined;
 type AnyTx = Transaction | VersionedTransaction;
 
 function Bridge({ children }: { children: ReactNode }) {
-  const { ready, authenticated, login, logout, user } = usePrivy();
+  const { ready, authenticated, logout, user } = usePrivy();
+  const [error, setError] = useState<string | null>(null);
+  const { login } = useLogin({
+    onComplete: () => setError(null),
+    onError: (error) => setError(`Could not sign in with Privy: ${String(error)}`),
+  });
   const { wallets } = useWallets();
   const { signTransaction } = useSignTransaction();
   // The wallet the user logged in with (external), else their embedded wallet.
@@ -72,8 +79,16 @@ function Bridge({ children }: { children: ReactNode }) {
   }, [authenticated, pw, signTransaction]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = useMemo<PrivyBridge>(
-    () => ({ enabled: true, ready, authenticated, wallet, login: () => login(), logout }),
-    [ready, authenticated, wallet, login, logout],
+    () => ({
+      enabled: true,
+      ready,
+      authenticated,
+      error,
+      wallet,
+      login: () => { setError(null); login(); },
+      logout,
+    }),
+    [ready, authenticated, error, wallet, login, logout],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -85,7 +100,7 @@ export function PrivyRoot({ children }: { children: ReactNode }) {
     <PrivyProvider
       appId={APP_ID}
       config={{
-        loginMethods: ["email", "google", "twitter", "wallet"],
+        // Use the dashboard's enabled methods; requesting Google/X here does not enable OAuth.
         appearance: {
           theme: "dark",
           accentColor: "#7c83ff",

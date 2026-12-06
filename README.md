@@ -129,7 +129,7 @@ npm run dev        # http://localhost:5173 (proxies /gas to a keeper started wit
 npm run build      # static build in app/dist
 ```
 
-- **Connect:** Privy login (email, Google or X creates an embedded Solana wallet), or an external Solana wallet through Privy. Set `VITE_PRIVY_APP_ID` (public). Allowed origins are set in the Privy dashboard.
+- **Connect:** the wallet picker supports direct Solana wallets, a devnet burner, and Privy email/social login with an embedded Solana wallet. Set `VITE_PRIVY_APP_ID` (public) at **build time**, in `app/.env.production` or the build environment; worker runtime variables cannot update a static Vite bundle. Privy's login methods come from the dashboard: enable Email, Google/X OAuth, and Solana wallet authentication there as needed. A client-side method list does not enable these services. Allow the exact app origin (`https://app-rugo.djyo.tech`; `http://localhost:5173` for local testing), not just the landing site. Keep embedded Solana wallet creation enabled. Rebuild and deploy with `cd app && npm run build && npx wrangler deploy` (requires `wrangler login`).
 - **Trading funds:** connect a wallet already funded with Circle devnet USDC. There are no USDC request/faucet buttons in the app. The wallet menu can request devnet SOL for fees. Mock mUSDC is not accepted by the default pool.
 - **RPC:** the public devnet RPC rate-limits hard. Set `VITE_RPC_URL` in `app/.env` to a Helius devnet URL. Use a domain-restricted key, because `VITE_*` values ship to the browser.
 - **CoinGecko key:** stays server-side in `keeper/.env`. The app only reads on-chain prices and the keeper's public feed, which contains no secrets.

@@ -198,6 +198,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [useStd]);
 
   const connectPrivy = useCallback(() => {
+    if (!privy.ready) {
+      setError("Sign-in is still loading. Please try again in a moment.");
+      return;
+    }
     setModalOpen(false);
     setError(null);
     setWallet(null);
@@ -257,17 +261,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       wallet: active,
       options,
       modalOpen,
-      openModal: privy.enabled ? connectPrivy : () => setModalOpen(true),
+      // Keep direct wallet connections available even if Privy is unavailable or misconfigured.
+      openModal: () => setModalOpen(true),
       closeModal: () => setModalOpen(false),
       connecting,
-      error,
+      error: error ?? (privyMode ? privy.error : null),
       connectBurner,
       connectPrivy: privy.enabled ? connectPrivy : null,
       connectInjected,
       disconnect,
       burnerSecret,
     }),
-    [active, options, modalOpen, connecting, error, connectBurner, privy.enabled, connectPrivy, connectInjected, disconnect, burnerSecret],
+    [active, options, modalOpen, connecting, error, connectBurner, privy.enabled, privy.error, privyMode, connectPrivy, connectInjected, disconnect, burnerSecret],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -38,7 +38,7 @@ export function HomePage() {
   const steps = [
     {
       title: "Connect a wallet",
-      body: "Email, Google, X or any Solana wallet.",
+      body: "Sign in with email or connect a Solana wallet.",
       done: !!wallet,
       action: (
         <Button size="small" variant="primary" onClick={openModal}>
