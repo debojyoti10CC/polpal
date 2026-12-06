@@ -76,17 +76,17 @@ function CreditPanel({ m, side }: { m: MarketView; side: number }) {
   return <div className="stack">
     <p className="small muted">Devnet test credit. Borrowed funds stay inside this market. Sales and settlement repay debt before profits can leave.</p>
     <dl className="kv small">
-      <dt>Restricted credit</dt><dd>{usdc(state.credit)} restricted USDC</dd>
-      <dt>Debt</dt><dd>{health ? usdc(health.debt) : "—"} USDC</dd>
+      <dt>Restricted credit</dt><dd>{usdc(state.credit)} restricted rUSDC</dd>
+      <dt>Debt</dt><dd>{health ? usdc(health.debt) : "—"} rUSDC</dd>
       <dt>Locked {side === 1 ? "YES" : "NO"}</dt><dd>{usdc(state.collateral)}</dd>
       <dt>Escrow YES / NO</dt><dd>{usdc(state.yes)} / {usdc(state.no)}</dd>
-      <dt>Borrowing room</dt><dd>{usdc(room)} USDC</dd>
+      <dt>Borrowing room</dt><dd>{usdc(room)} rUSDC</dd>
     </dl>
     {!state.exists ? <>
       <p className="xs muted">Open a position, buy collateral using the Trade tab, then lock it here. Opening reserves about 0.025 devnet SOL for accounts.</p>
       <Button disabled={busy || !live} onClick={() => void act("open_position")}>Open restricted position</Button>
     </> : <>
-      <AmountInput label="Amount" value={amount} onChange={setAmount} unit="tokens / USDC" />
+      <AmountInput label="Amount" value={amount} onChange={setAmount} unit="tokens / rUSDC" />
       {live && <>
         <div className="row">
           <Button disabled={busy || raw === 0n || raw > walletTokens} onClick={() => void act("deposit_collateral", raw)}>Lock {side === 1 ? "YES" : "NO"}</Button>

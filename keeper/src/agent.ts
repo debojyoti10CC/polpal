@@ -159,7 +159,7 @@ export async function scout(ctx: Ctx, log: (...a: unknown[]) => void) {
     const need = BigInt(Math.ceil((cfg.agentLiquidity + 20) * 1e6));
     if ((await tokenBalance(ctx, cfg.usdcMint, ctx.payer.publicKey)) < need) {
       if ((await tokenBalance(ctx, cfg.usdcMint, ctx.payer.publicKey)) < need) {
-        record({ kind: "error", text: `scout: keeper needs ${cfg.agentLiquidity + 20} USDC to seed a market; fund at ${cfg.faucetUrl} (Solana Devnet)` }, log);
+        record({ kind: "error", text: `scout: keeper needs ${cfg.agentLiquidity + 20} rUSDC to seed a market; the keeper is the rUSDC mint authority, mint more` }, log);
         recordDecision({
           kind: "skip",
           subject: pick.id,

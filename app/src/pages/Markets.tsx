@@ -18,7 +18,7 @@ export function MarketsPage() {
         <aside className="split-side" aria-labelledby="pool-h">
           <section className="card stack pool-panel">
             <h2 id="pool-h" className="eyebrow">
-              USDC pool
+              rUSDC pool
             </h2>
             {pool ? (
               <>
@@ -38,7 +38,7 @@ export function MarketsPage() {
                   <Stat label="Supply APR" value={pctNum(pool.supplyApr, 2)} tone="yes" />
                 </div>
                 <a className="btn primary" href="#/lend">
-                  Lend USDC
+                  Lend rUSDC
                 </a>
               </>
             ) : loading ? (

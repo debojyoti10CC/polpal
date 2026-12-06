@@ -47,8 +47,8 @@ export function HomePage() {
       ),
     },
     {
-      title: "Use devnet USDC",
-      body: "Bring your own devnet USDC to trade. Keep devnet SOL for fees.",
+      title: "Claim test rUSDC",
+      body: "Get 1,000 rUSDC from the wallet menu. Keep devnet SOL for fees.",
       done: funded,
       action: (
         <div className="row">
@@ -83,8 +83,8 @@ export function HomePage() {
       ),
     },
     {
-      title: "Borrow USDC",
-      body: "Lock your tokens, borrow USDC.",
+      title: "Borrow rUSDC",
+      body: "Lock your tokens, borrow rUSDC.",
       done: hasLoan,
       action: hasLoan ? (
         <a className="btn small" href="#/portfolio">
@@ -103,7 +103,7 @@ export function HomePage() {
           <h1 id="hero-h">
             Borrow against your <span className="grad">predictions</span>
           </h1>
-          <p>Keep your YES/NO position. Borrow USDC against it.</p>
+          <p>Keep your YES/NO position. Borrow rUSDC against it.</p>
           <div className="row" style={{ gap: "var(--space-3)" }}>
             <a className="btn primary large" href={firstMarket ? `#/market/${firstMarket.pmMarket.toBase58()}` : "#/markets"}>
               Start borrowing

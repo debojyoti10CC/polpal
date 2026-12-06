@@ -9,7 +9,7 @@ import idl from "./idl/rugo.json";
  * Hosted: set DATA_DIR to a persistent volume. Local default: this folder.
  */
 const dataDir = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.resolve(__dirname, "..");
-const usdcMint = new PublicKey(process.env.USDC_MINT || "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU");
+const usdcMint = new PublicKey(process.env.USDC_MINT || "8P4LWZ2Yrj58u4nLxkfS1uFyJBLVn27sbHoKTMsnzFxj");
 
 export const cfg = {
   rpcUrl: process.env.RPC_URL || "https://api.devnet.solana.com",
@@ -25,7 +25,8 @@ export const cfg = {
   /** Registry of markets we created: pm-AMM market -> question metadata. */
   dataDir,
   marketsFile: path.join(dataDir, `markets-${usdcMint.toBase58()}.json`),
-  faucetUrl: "https://faucet.circle.com/",
+  /** Public rUSDC faucet: the app's wallet menu calls POST /faucet on this keeper. */
+  faucetUrl: "https://api-rugo.djyo.tech/faucet",
   /** Resolution evidence JSON files (hash of each is in the resolve memo). */
   evidenceDir: path.join(dataDir, "evidence"),
   /** Agent scout: candidate assets "coingeckoId:SYMBOL,...", markets kept open, cadence, sizing. */

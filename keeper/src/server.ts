@@ -7,6 +7,7 @@ import fs from "fs";
 import http from "http";
 import path from "path";
 import { LAMPORTS_PER_SOL, PublicKey, SystemProgram } from "@solana/web3.js";
+import { createAssociatedTokenAccountIdempotentInstruction, createMintToInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { cfg } from "./config";
 import { relay } from "./relayer";
 import { sendIxs, type Ctx } from "./rugo";
@@ -49,6 +50,45 @@ async function drip(ctx: Ctx, wallet: string, ip: string): Promise<[number, obje
   }
 }
 
+// ------------------------------------------------------------ rUSDC faucet
+
+const FAUCET_AMOUNT = 1_000;
+const faucetByWallet = new Map<string, number>(); // wallet -> last claim (ms)
+const faucetByIp = new Map<string, number>(); // ip -> claims today
+let faucetDay = day();
+
+/** Mint test rUSDC (the keeper is the mint authority). Once per hour per wallet. */
+async function faucet(ctx: Ctx, wallet: string, ip: string): Promise<[number, object]> {
+  if (day() !== faucetDay) (faucetDay = day(), faucetByIp.clear());
+  let to: PublicKey;
+  try {
+    to = new PublicKey(wallet);
+  } catch {
+    return [400, { error: "invalid wallet address" }];
+  }
+  const now = Date.now();
+  if (now - (faucetByWallet.get(wallet) ?? 0) < 3_600_000) return [429, { error: "this wallet claimed rUSDC in the last hour" }];
+  if ((faucetByIp.get(ip) ?? 0) >= 10) return [429, { error: "daily faucet limit reached for this network" }];
+  faucetByWallet.set(wallet, now);
+  faucetByIp.set(ip, (faucetByIp.get(ip) ?? 0) + 1);
+  const mint = cfg.usdcMint;
+  const ata = getAssociatedTokenAddressSync(mint, to, true);
+  try {
+    const signature = await sendIxs(
+      ctx,
+      [
+        createAssociatedTokenAccountIdempotentInstruction(ctx.payer.publicKey, ata, to, mint),
+        createMintToInstruction(mint, ata, ctx.payer.publicKey, BigInt(FAUCET_AMOUNT) * 1_000_000n),
+      ],
+      100_000,
+    );
+    return [200, { signature, amount: FAUCET_AMOUNT }];
+  } catch (e) {
+    faucetByWallet.delete(wallet);
+    return [500, { error: (e as Error).message }];
+  }
+}
+
 export function startServer(lastTick: () => number, ctx?: Ctx) {
   if (!cfg.port) return;
   http
@@ -75,7 +115,7 @@ export function startServer(lastTick: () => number, ctx?: Ctx) {
           return send(200, JSON.stringify(result));
         } catch (e) { return send(400, JSON.stringify({ error: (e as Error).message })); }
       }
-      if (url === "/gas" && req.method === "POST" && ctx) {
+      if ((url === "/gas" || url === "/faucet") && req.method === "POST" && ctx) {
         let raw = "";
         for await (const chunk of req) {
           raw += chunk;
@@ -88,7 +128,7 @@ export function startServer(lastTick: () => number, ctx?: Ctx) {
         } catch {
           /* falls through to invalid address */
         }
-        const [code, body] = await drip(ctx, wallet, ip).catch((e) => [500, { error: (e as Error).message }] as [number, object]);
+        const [code, body] = await (url === "/faucet" ? faucet : drip)(ctx, wallet, ip).catch((e) => [500, { error: (e as Error).message }] as [number, object]);
         return send(code, JSON.stringify(body));
       }
       if (url === "/health") {

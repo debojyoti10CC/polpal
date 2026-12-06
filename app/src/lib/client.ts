@@ -110,7 +110,7 @@ export function explainError(e: unknown): string {
     [/ExceedsLtv/, "This would exceed the max loan-to-value. Borrow less or add collateral."],
     [/BorrowCutoff/, "Borrowing is closed for this market (too close to expiry)."],
     [/DebtCeiling/, "This market reached its debt ceiling."],
-    [/InsufficientLiquidity/, "The pool does not have enough USDC cash for this."],
+    [/InsufficientLiquidity/, "The pool does not have enough rUSDC cash for this."],
     [/InsufficientCollateral/, "Not enough collateral in this loan."],
     [/InsufficientShares/, "You do not have that many pool shares."],
     [/MarketPaused/, "This market is paused."],
@@ -144,7 +144,7 @@ export async function send(wallet: AppWallet, ixs: TransactionInstruction[], cu 
       return result;
     };
     const quote = await post("prepare", { wallet: wallet.publicKey.toBase58(), transaction: tx.serialize({ requireAllSignatures: false }).toString("base64") });
-    if (!window.confirm(`Your SOL balance is low. Pay ${quote.feeUsdc} USDC for this transaction? Includes devnet SOL funding for fees and account rent; unused SOL stays in your wallet.`)) throw new Error("You rejected the USDC fee.");
+    if (!window.confirm(`Your SOL balance is low. Pay ${quote.feeUsdc} rUSDC for this transaction? Includes devnet SOL funding for fees and account rent; unused SOL stays in your wallet.`)) throw new Error("You rejected the rUSDC fee.");
     const sponsored = Transaction.from(Buffer.from(quote.transaction, "base64"));
     const signed = await wallet.signTransaction(sponsored);
     const result = await post("submit", { id: quote.id, transaction: signed.serialize({ requireAllSignatures: false }).toString("base64") });
@@ -304,6 +304,19 @@ export async function lendWithdrawIx(owner: PublicKey, shares: bigint, vault: Pu
       })
       .instruction(),
   ];
+}
+
+/** 1,000 test rUSDC from the keeper faucet (once per hour per wallet). */
+export async function claimFaucet(owner: PublicKey): Promise<{ signature: string; amount: number }> {
+  const res = await fetch(config.faucetUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ wallet: owner.toBase58() }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error ?? `faucet returned ${res.status}`);
+  await connection.confirmTransaction(body.signature, "confirmed");
+  return body;
 }
 
 /** Devnet SOL for fees: the keeper's gas drip first, then the RPC airdrop. Returns [signature, SOL received]. */

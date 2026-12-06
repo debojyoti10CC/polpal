@@ -1,6 +1,6 @@
 import { Identicon } from "./Identicon";
 import { useEffect, useRef, useState } from "react";
-import { airdropSol, explainError } from "../lib/client";
+import { airdropSol, claimFaucet, explainError } from "../lib/client";
 import { explorerAddr } from "../lib/config";
 import { useData } from "../lib/data";
 import { short, usdc } from "../lib/format";
@@ -89,11 +89,23 @@ export function WalletButton() {
                 </a>
                 {user && (
                   <div className="num" style={{ marginTop: 4 }}>
-                    {user.sol.toFixed(3)} SOL · {usdc(user.usdc)} USDC
+                    {user.sol.toFixed(3)} SOL · {usdc(user.usdc)} rUSDC
                   </div>
                 )}
               </div>
               <hr />
+              <button
+                role="menuitem"
+                disabled={busy !== null}
+                onClick={() =>
+                  act("faucet", async () => {
+                    const r = await claimFaucet(wallet.publicKey);
+                    return `Received ${r.amount} test rUSDC.`;
+                  })
+                }
+              >
+                {busy === "faucet" ? "Claiming rUSDC…" : "Get 1,000 test rUSDC"}
+              </button>
               <button
                 role="menuitem"
                 disabled={busy !== null}

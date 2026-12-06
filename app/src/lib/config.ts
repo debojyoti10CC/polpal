@@ -7,7 +7,7 @@ export const config = {
   cluster: "devnet" as const,
   rugoProgramId: new PublicKey(idl.address),
   pmAmmProgramId: new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"),
-  usdcMint: new PublicKey(import.meta.env.VITE_USDC_MINT || "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"),
+  usdcMint: new PublicKey(import.meta.env.VITE_USDC_MINT || "8P4LWZ2Yrj58u4nLxkfS1uFyJBLVn27sbHoKTMsnzFxj"),
   pmAmmAppUrl: "https://pm-amm-devnet.vercel.app",
   /** Written by the keeper each tick (CoinGecko spot, fair value, evidence). Optional. */
   agentFeedUrl: import.meta.env.VITE_AGENT_FEED_URL || "/agent-feed.json",
@@ -17,6 +17,10 @@ export const config = {
     (/^https?:/.test(import.meta.env.VITE_AGENT_FEED_URL ?? "")
       ? import.meta.env.VITE_AGENT_FEED_URL.replace(/agent-feed\.json$/, "gas")
       : "/gas"),
+  /** Keeper's rUSDC faucet, next to the gas drip. */
+  get faucetUrl() {
+    return this.gasUrl.replace(/gas$/, "faucet");
+  },
   /** Landing site with docs and the whitepaper. */
   siteUrl: import.meta.env.VITE_SITE_URL || "https://rugo.djyo.tech",
   pollMs: 10_000,

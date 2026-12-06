@@ -21,7 +21,7 @@ export function LendPage() {
   // Withdrawals are limited by pool cash (borrowed USDC is not in the vault).
   const withdrawable = pool && user ? (user.lenderAssets < pool.cash ? user.lenderAssets : pool.cash) : 0n;
   const max = mode === "deposit" ? balance : withdrawable;
-  const err = wallet && raw > max ? (mode === "deposit" ? "Not enough USDC in wallet." : `Max withdrawable now is ${usdc(max)} USDC.`) : null;
+  const err = wallet && raw > max ? (mode === "deposit" ? "Not enough rUSDC in wallet." : `Max withdrawable now is ${usdc(max)} rUSDC.`) : null;
 
   /** Shares to burn for `assets` (ceil), capped at the user's shares. */
   const sharesFor = (assets: bigint) => {
@@ -36,7 +36,7 @@ export function LendPage() {
     <>
       <div className="page-head">
         <h1>Lend</h1>
-        <p>Supply USDC, earn borrower interest.</p>
+        <p>Supply rUSDC, earn borrower interest.</p>
       </div>
       <div className="grid grid-2">
         <section className="card stack" aria-labelledby="pool-stats">
@@ -63,7 +63,7 @@ export function LendPage() {
             <dl className="kv">
               <dt>Supplied (with interest)</dt>
               <dd>${usdc(user.lenderAssets)}</dd>
-              <dt>Wallet USDC</dt>
+              <dt>Wallet rUSDC</dt>
               <dd>{usdc(user.usdc)}</dd>
             </dl>
           )}
@@ -78,7 +78,7 @@ export function LendPage() {
           />
           <AmountInput
             label={mode === "deposit" ? "Deposit" : "Withdraw"}
-            unit="USDC"
+            unit="rUSDC"
             value={amount}
             onChange={setAmount}
             max={wallet ? Number(max) / 1e6 : undefined}
@@ -94,7 +94,7 @@ export function LendPage() {
               const owner = wallet!.publicKey;
               const ok = await run(
                 "lend",
-                mode === "deposit" ? `Deposited ${amount} USDC.` : `Withdrew ${amount} USDC.`,
+                mode === "deposit" ? `Deposited ${amount} rUSDC.` : `Withdrew ${amount} rUSDC.`,
                 async () =>
                   mode === "deposit"
                     ? [await lendDepositIx(owner, raw, pool!.vault)]
@@ -103,9 +103,9 @@ export function LendPage() {
               if (ok) setAmount("");
             }}
           >
-            {!wallet ? "Connect a wallet to lend" : mode === "deposit" ? "Deposit USDC" : "Withdraw USDC"}
+            {!wallet ? "Connect a wallet to lend" : mode === "deposit" ? "Deposit rUSDC" : "Withdraw rUSDC"}
           </Button>
-          {!wallet && <p className="xs muted">Connect a wallet funded with devnet USDC.</p>}
+          {!wallet && <p className="xs muted">Connect a wallet funded with rUSDC.</p>}
         </section>
       </div>
     </>

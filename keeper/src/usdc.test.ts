@@ -8,13 +8,13 @@ import { cfg, loadKeypair, loadRegistry } from "./config";
 import { ensureFunds } from "./scripts/common";
 import { poolPda } from "./rugo";
 
-const circleMint = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
+const rusdcMint = "8P4LWZ2Yrj58u4nLxkfS1uFyJBLVn27sbHoKTMsnzFxj";
 
-test("default Circle devnet USDC derives a separate lending pool", { skip: !!process.env.USDC_MINT }, () => {
-  assert.equal(cfg.usdcMint.toBase58(), circleMint);
-  assert.equal(poolPda().toBase58(), "6rRD4mFX1CGDTPb2xidhXyRr8cYHb3G5nYB8c3dUUF2t");
-  assert.ok(cfg.marketsFile.endsWith(`markets-${circleMint}.json`));
-  assert.equal(cfg.faucetUrl, "https://faucet.circle.com/");
+test("default rUSDC mint derives its own lending pool", { skip: process.env.USDC_MINT !== undefined && process.env.USDC_MINT !== rusdcMint }, () => {
+  assert.equal(cfg.usdcMint.toBase58(), rusdcMint);
+  assert.equal(poolPda().toBase58(), "6RrfxtY7GyjLtpvnhBZuHpPmnApCw71v62pF9PgAk2gA");
+  assert.ok(cfg.marketsFile.endsWith(`markets-${rusdcMint}.json`));
+  assert.equal(cfg.faucetUrl, "https://api-rugo.djyo.tech/faucet");
 });
 
 test("missing keypair paths fail instead of silently creating a new admin", () => {
@@ -38,9 +38,9 @@ test("registry excludes legacy and foreign-mint markets", () => {
   }
 });
 
-test("insufficient USDC fails with Circle funding instructions, without claiming mock tokens", async () => {
+test("insufficient rUSDC fails with faucet instructions, without claiming automatically", async () => {
   const ctx = { connection: { getTokenAccountBalance: async () => ({ value: { amount: "999999" } }) } };
-  await assert.rejects(ensureFunds(ctx as any, Keypair.generate().publicKey, 1), /needs at least 1 Circle devnet USDC.*faucet.circle.com/);
+  await assert.rejects(ensureFunds(ctx as any, Keypair.generate().publicKey, 1), /needs at least 1 rUSDC.*api-rugo.djyo.tech\/faucet/);
 });
 
 test("funded USDC wallet still needs devnet SOL", async () => {

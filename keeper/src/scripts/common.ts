@@ -54,7 +54,7 @@ export function riskParamsFor(
 export async function ensureFunds(ctx: Ctx, owner: PublicKey, minUsdc = 50) {
   const usdc = await tokenBalance(ctx, cfg.usdcMint, owner);
   if (usdc < BigInt(Math.ceil(minUsdc * 1e6))) {
-    throw new Error(`Wallet ${owner.toBase58()} needs at least ${minUsdc} Circle devnet USDC (${cfg.usdcMint.toBase58()}). Fund it at ${cfg.faucetUrl}; select USDC and Solana Devnet.`);
+    throw new Error(`Wallet ${owner.toBase58()} needs at least ${minUsdc} rUSDC (${cfg.usdcMint.toBase58()}). Claim it with POST ${cfg.faucetUrl}.`);
   }
   const sol = await ctx.connection.getBalance(owner);
   console.log(
