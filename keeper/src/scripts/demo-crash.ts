@@ -30,7 +30,7 @@ async function main() {
   const raw = Math.floor(usdc * 1e6);
   await ctx.pm.send.swap(pmMarket, direction, raw, minOutput(quoteSwap(pm, direction, raw), 200));
   pm = await ctx.pm.fetchMarket(pmMarket);
-  console.log(`YES ${(before * 100).toFixed(1)}% -> ${(marketState(pm!).price * 100).toFixed(1)}% (${direction} ${usdc} mUSDC)`);
+  console.log(`YES ${(before * 100).toFixed(1)}% -> ${(marketState(pm!).price * 100).toFixed(1)}% (${direction} ${usdc} USDC)`);
 }
 
 main().catch((e) => {

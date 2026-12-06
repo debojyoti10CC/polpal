@@ -8,7 +8,6 @@ import { AmountInput, Button, Empty, HealthBar, ProbBar, Segmented, Skeleton, us
 import {
   airdropSol,
   borrowIx,
-  claimFaucet,
   explainError,
   depositCollateralIx,
   repayIx,
@@ -355,7 +354,7 @@ function PositionPanel({ m, loans }: { m: MarketView; loans: LoanView[] }) {
         <dd className="yes">{usdc(yesBal)}</dd>
         <dt>Wallet NO</dt>
         <dd className="no">{usdc(noBal)}</dd>
-        <dt>Wallet mUSDC</dt>
+        <dt>Wallet USDC</dt>
         <dd>{usdc(user?.usdc ?? 0n)}</dd>
       </dl>
       {loans.length === 0 ? (
@@ -420,7 +419,7 @@ function TradeForm({ m, mref, side }: { m: MarketView; mref: MarketRef; side: Si
       return null;
     }
   }, [m.pm, direction, raw, tradable]);
-  const err = raw > balance && wallet ? `Not enough ${mode === "buy" ? "mUSDC" : S}.` : null;
+  const err = raw > balance && wallet ? `Not enough ${mode === "buy" ? "USDC" : S}.` : null;
 
   return (
     <>
@@ -435,7 +434,7 @@ function TradeForm({ m, mref, side }: { m: MarketView; mref: MarketRef; side: Si
       />
       <AmountInput
         label={mode === "buy" ? "You pay" : "You sell"}
-        unit={mode === "buy" ? "mUSDC" : S}
+        unit={mode === "buy" ? "USDC" : S}
         value={amount}
         onChange={setAmount}
         max={wallet ? human(balance) : undefined}
@@ -448,12 +447,12 @@ function TradeForm({ m, mref, side }: { m: MarketView; mref: MarketRef; side: Si
         <dl className="kv">
           <dt>You receive (est.)</dt>
           <dd>
-            {usdc(BigInt(quote.out))} {mode === "buy" ? S : "mUSDC"}
+            {usdc(BigInt(quote.out))} {mode === "buy" ? S : "USDC"}
           </dd>
           <dt>Average price</dt>
-          <dd>{mode === "buy" ? (Number(raw) / Math.max(quote.out, 1)).toFixed(3) : quote.avgPrice.toFixed(3)} mUSDC</dd>
+          <dd>{mode === "buy" ? (Number(raw) / Math.max(quote.out, 1)).toFixed(3) : quote.avgPrice.toFixed(3)} USDC</dd>
           <dt>Fee (2%)</dt>
-          <dd>{usdc(BigInt(quote.fee))} mUSDC</dd>
+          <dd>{usdc(BigInt(quote.fee))} USDC</dd>
           <dt>Slippage tolerance</dt>
           <dd>1%</dd>
         </dl>
@@ -467,7 +466,7 @@ function TradeForm({ m, mref, side }: { m: MarketView; mref: MarketRef; side: Si
         onClick={async () => {
           const ok = await run(
             "trade",
-            mode === "buy" ? `Bought ${S} for ${amount} mUSDC.` : `Sold ${amount} ${S}.`,
+            mode === "buy" ? `Bought ${S} for ${amount} USDC.` : `Sold ${amount} ${S}.`,
             async () => (await swapIx(wallet!.publicKey, mref, direction, raw)).ixs,
             1_000_000, // pm-AMM swaps solve the curve on-chain: ~350k+ CU
           );
@@ -544,7 +543,7 @@ function BorrowForm({
           : null;
 
   const lockErr = lockRaw > tokenBal && wallet ? `You hold ${usdc(tokenBal)} ${S}. Buy more in the Trade tab.` : null;
-  const borrowErr = borrowRaw > 0n && borrowRaw > borrowMax ? `Max you can borrow now is ${usdc(borrowMax)} mUSDC.` : null;
+  const borrowErr = borrowRaw > 0n && borrowRaw > borrowMax ? `Max you can borrow now is ${usdc(borrowMax)} USDC.` : null;
   const nothing = lockRaw === 0n && borrowRaw === 0n;
 
   return (
@@ -562,7 +561,7 @@ function BorrowForm({
       />
       <AmountInput
         label="Borrow"
-        unit="mUSDC"
+        unit="USDC"
         value={borrow}
         onChange={setBorrow}
         max={wallet && !blocked ? human(borrowMax) : undefined}
@@ -592,10 +591,10 @@ function BorrowForm({
           const owner = wallet!.publicKey;
           const msg =
             lockRaw > 0n && borrowRaw > 0n
-              ? `Locked ${lock} ${S} and borrowed ${borrow} mUSDC.`
+              ? `Locked ${lock} ${S} and borrowed ${borrow} USDC.`
               : lockRaw > 0n
                 ? `Locked ${lock} ${S} as collateral.`
-                : `Borrowed ${borrow} mUSDC.`;
+                : `Borrowed ${borrow} USDC.`;
           const ok = await run("borrow", msg, async () => [
             ...(lockRaw > 0n ? [await depositCollateralIx(owner, mref, n, lockRaw)] : []),
             ...(borrowRaw > 0n ? await borrowIx(owner, mref, n, borrowRaw, pool!.vault) : []),
@@ -618,10 +617,10 @@ function BorrowForm({
 
 // ---------------------------------------------------------- guided borrow
 
-const STEPS = ["Get tokens", "Lock collateral", "Borrow mUSDC"] as const;
+const STEPS = ["Get tokens", "Lock collateral", "Borrow USDC"] as const;
 
 /**
- * Borrow in three steps: buy YES/NO with mUSDC, lock them, borrow. Progress is
+ * Borrow in three steps: buy YES/NO with USDC, lock them, borrow. Progress is
  * derived from chain state, so the guide picks up where the user left off.
  */
 function BorrowGuide({ m, mref, side, loan }: { m: MarketView; mref: MarketRef; side: Side; loan: LoanView | null }) {
@@ -652,8 +651,7 @@ function BorrowGuide({ m, mref, side, loan }: { m: MarketView; mref: MarketRef; 
       </ol>
       {!wallet ? (
         <div className="notice">
-          Connect a wallet (top right) to start. A browser burner wallet works, and the wallet menu gives you free test
-          mUSDC and devnet SOL.
+          Connect a wallet with devnet USDC to start trading. Keep devnet SOL for transaction fees.
         </div>
       ) : step === 0 ? (
         <BuyStep m={m} mref={mref} side={side} />
@@ -692,7 +690,7 @@ function BuyStep({ m, mref, side }: { m: MarketView; mref: MarketRef; side: Side
   const { run, pending } = useAction();
   const toast = useToast();
   const [amount, setAmount] = useState("50");
-  const [funding, setFunding] = useState<"usdc" | "sol" | null>(null);
+  const [funding, setFunding] = useState<"sol" | null>(null);
   const S = side.toUpperCase();
   const raw = toMicro(amount);
   const bal = user?.usdc ?? 0n;
@@ -712,16 +710,11 @@ function BuyStep({ m, mref, side }: { m: MarketView; mref: MarketRef; side: Side
 
   const needSol = (user?.sol ?? 0) < 0.005;
   if (bal === 0n || needSol) {
-    const fund = async (kind: "usdc" | "sol") => {
+    const fund = async (kind: "sol") => {
       setFunding(kind);
       try {
-        if (kind === "usdc") {
-          const r = await claimFaucet(wallet!.publicKey);
-          toast({ tone: "success", text: `Received ${r.amount ?? 1000} mUSDC${r.sol ? ` and ${r.sol} SOL` : ""}.`, sig: r.signature });
-        } else {
-          const [sig, sol] = await airdropSol(wallet!.publicKey);
-          toast({ tone: "success", text: `Received ${sol} devnet SOL for fees.`, sig });
-        }
+        const [sig, sol] = await airdropSol(wallet!.publicKey);
+        toast({ tone: "success", text: `Received ${sol} devnet SOL for fees.`, sig });
         await refresh();
       } catch (e) {
         toast({ tone: "error", text: explainError(e) });
@@ -731,7 +724,7 @@ function BuyStep({ m, mref, side }: { m: MarketView; mref: MarketRef; side: Side
     };
     return (
       <div className="stack">
-        <p className="small">Get free test funds first.</p>
+        <p className="small">Your wallet needs devnet USDC to trade and devnet SOL for fees.</p>
         <ul className="checklist">
           <li data-state={needSol ? "current" : "done"}>
             <span className="dot num">{needSol ? "a" : "✓"}</span>
@@ -747,26 +740,21 @@ function BuyStep({ m, mref, side }: { m: MarketView; mref: MarketRef; side: Side
           <li data-state={bal === 0n ? "current" : "done"}>
             <span className="dot num">{bal === 0n ? "b" : "✓"}</span>
             <span className="small" style={{ flex: 1 }}>
-              1,000 test mUSDC
+              {bal === 0n ? "No devnet USDC in this wallet. Transfer USDC to this address to trade." : "Devnet USDC ready"}
             </span>
-            {bal === 0n && (
-              <Button size="small" variant="primary" disabled={funding !== null} loading={funding === "usdc"} onClick={() => fund("usdc")}>
-                Claim mUSDC
-              </Button>
-            )}
           </li>
         </ul>
       </div>
     );
   }
 
-  const err = raw > bal ? "Not enough mUSDC." : null;
+  const err = raw > bal ? "Not enough USDC." : null;
   return (
     <>
       <p className="small muted">Buy {S} tokens to use as collateral.</p>
       <AmountInput
         label="Spend"
-        unit="mUSDC"
+        unit="USDC"
         value={amount}
         onChange={setAmount}
         max={human(bal)}
@@ -790,7 +778,7 @@ function BuyStep({ m, mref, side }: { m: MarketView; mref: MarketRef; side: Side
         disabled={!quote || !!err}
         loading={pending === "buy"}
         onClick={() =>
-          run("buy", `Bought ${S} for ${amount} mUSDC. Next: lock them as collateral.`, async () => (await swapIx(wallet!.publicKey, mref, direction, raw)).ixs, 1_000_000)
+          run("buy", `Bought ${S} for ${amount} USDC. Next: lock them as collateral.`, async () => (await swapIx(wallet!.publicKey, mref, direction, raw)).ixs, 1_000_000)
         }
       >
         Buy {S}
@@ -814,7 +802,7 @@ function ManageForm({ m, mref, side, loan }: { m: MarketView; mref: MarketRef; s
   const debt = loan.health.debt;
   const repayRaw = toMicro(repay);
   const repayMax = debt < (user?.usdc ?? 0n) ? debt : user?.usdc ?? 0n;
-  const repayErr = repayRaw > (user?.usdc ?? 0n) ? "Not enough mUSDC in wallet." : null;
+  const repayErr = repayRaw > (user?.usdc ?? 0n) ? "Not enough USDC in wallet." : null;
 
   // Withdrawable: everything when debt-free; otherwise keep enough to stay within max LTV.
   const proj = project(m, n, loan, 0n, 0n);
@@ -833,7 +821,7 @@ function ManageForm({ m, mref, side, loan }: { m: MarketView; mref: MarketRef; s
       <LoanSummary l={loan} />
       <AmountInput
         label="Repay"
-        unit="mUSDC"
+        unit="USDC"
         value={repay}
         onChange={setRepay}
         max={human(repayMax)}
@@ -847,7 +835,7 @@ function ManageForm({ m, mref, side, loan }: { m: MarketView; mref: MarketRef; s
           disabled={repayRaw === 0n || !!repayErr}
           loading={pending === "repay"}
           onClick={async () => {
-            const ok = await run("repay", `Repaid ${repay} mUSDC.`, async () => [
+            const ok = await run("repay", `Repaid ${repay} USDC.`, async () => [
               await repayIx(wallet.publicKey, m.listed, loan.address, repayRaw, pool!.vault),
             ]);
             if (ok) setRepay("");

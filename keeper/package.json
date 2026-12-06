@@ -6,6 +6,9 @@
     "keeper": "tsx src/keeper.ts",
     "screen": "tsx src/scripts/screen.ts",
     "setup:pool": "tsx src/scripts/setup-pool.ts",
+    "setup:credit": "tsx src/scripts/setup-credit.ts",
+    "verify:usdc": "tsx src/scripts/verify-usdc.ts",
+    "smoke:usdc": "tsx src/scripts/smoke-usdc.ts",
     "create:market": "tsx src/scripts/create-market.ts",
     
     "demo:borrow": "tsx src/scripts/demo-borrow.ts",

@@ -176,7 +176,7 @@ def architecture():
     o += box(520, 310, 220, 150, "prediction-credit", "restricted credit", "no", ["open_position", "borrow_credit · trade", "settle · withdraw"])
     o.append(f'<rect x="60" y="478" width="680" height="64" rx="12" fill="{PANEL}" stroke="{LINE}"/>')
     o.append(text(78, 504, "restricted-usdc", 13, TEXT, "start", 600))
-    o.append(text(78, 524, "wraps mUSDC so borrowed credit can only buy YES/NO inside one market", 11, TEXT3, "start", mono=True))
+    o.append(text(78, 524, "wraps USDC so borrowed credit can only buy YES/NO inside one market", 11, TEXT3, "start", mono=True))
     o += box(800, 310, 160, 150, "Market agent", "keeper process", "warn", ["scout · price", "guard · liquidate", "resolve"])
     o += box(800, 478, 160, 64, "CoinGecko", "spot · 30d vol", "muted")
     # arrows
@@ -220,7 +220,7 @@ def main():
         "Borrow and repay",
         [("User", "wallet", "muted"), ("pm-AMM", "market", "yes"), ("rugo", "lending pool", "brand"), ("Agent", "keeper", "warn")],
         [
-            {"from": 0, "to": 1, "label": "swap mUSDC → YES", "tone": "yes"},
+            {"from": 0, "to": 1, "label": "swap USDC → YES", "tone": "yes"},
             {"from": 1, "to": 0, "label": "YES tokens", "tone": "yes", "dashed": True},
             {"from": 0, "to": 2, "label": "deposit_collateral(YES)", "tone": "brand"},
             {"from": 3, "to": 2, "label": "push_price(pool, EMA, fair)", "tone": "warn"},
@@ -228,7 +228,7 @@ def main():
             {"from": 0, "to": 2, "label": "borrow(amount)", "tone": "brand"},
             {"from": 2, "to": 2, "label": "price fresh · no divergence · ≤ max LTV", "tone": "brand"},
             {"group": "", "start": False},
-            {"from": 2, "to": 0, "label": "mUSDC", "tone": "brand", "dashed": True},
+            {"from": 2, "to": 0, "label": "USDC", "tone": "brand", "dashed": True},
             {"note": "interest accrues per second from pool utilization", "over": (0, 2)},
             {"from": 0, "to": 2, "label": "repay(all)", "tone": "brand"},
             {"from": 0, "to": 2, "label": "withdraw_collateral", "tone": "brand"},
@@ -246,8 +246,8 @@ def main():
             {"from": 0, "to": 1, "label": "liquidate(repay, seize)", "tone": "no"},
             {"from": 1, "to": 3, "label": "debt repaid", "tone": "brand", "dashed": True},
             {"from": 1, "to": 0, "label": "collateral + bonus", "tone": "yes", "dashed": True},
-            {"from": 0, "to": 2, "label": "swap seized tokens → mUSDC", "tone": "yes"},
-            {"from": 2, "to": 0, "label": "mUSDC", "tone": "yes", "dashed": True},
+            {"from": 0, "to": 2, "label": "swap seized tokens → USDC", "tone": "yes"},
+            {"from": 2, "to": 0, "label": "USDC", "tone": "yes", "dashed": True},
             {"group": "", "start": False},
             {"note": "the agent never holds outcome-token inventory after a liquidation", "over": (0, 2), "tone": "warn"},
         ],

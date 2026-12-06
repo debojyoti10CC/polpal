@@ -9,12 +9,13 @@ import idl from "./idl/rugo.json";
  * Hosted: set DATA_DIR to a persistent volume. Local default: this folder.
  */
 const dataDir = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.resolve(__dirname, "..");
+const usdcMint = new PublicKey(process.env.USDC_MINT || "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU");
 
 export const cfg = {
   rpcUrl: process.env.RPC_URL || "https://api.devnet.solana.com",
   keeperKeypairPath: process.env.KEEPER_KEYPAIR || "./keeper-wallet.json",
   adminKeypairPath: process.env.ADMIN_KEYPAIR || process.env.KEEPER_KEYPAIR || "./keeper-wallet.json",
-  usdcMint: new PublicKey(process.env.USDC_MINT || "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ"),
+  usdcMint,
   pmAmmProgramId: new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"),
   rugoProgramId: new PublicKey(idl.address),
   coingeckoApiKey: process.env.COINGECKO_API_KEY || "",
@@ -23,8 +24,8 @@ export const cfg = {
   dryRun: process.env.DRY_RUN === "1",
   /** Registry of markets we created: pm-AMM market -> question metadata. */
   dataDir,
-  marketsFile: path.join(dataDir, "markets.json"),
-  faucetUrl: "https://pm-amm-devnet.vercel.app/api/faucet",
+  marketsFile: path.join(dataDir, `markets-${usdcMint.toBase58()}.json`),
+  faucetUrl: "https://faucet.circle.com/",
   /** Resolution evidence JSON files (hash of each is in the resolve memo). */
   evidenceDir: path.join(dataDir, "evidence"),
   /** Agent scout: candidate assets "coingeckoId:SYMBOL,...", markets kept open, cadence, sizing. */
@@ -60,8 +61,8 @@ export const cfg = {
 
 /**
  * Load a keypair. Hosted: KEEPER_SECRET_KEY holds the JSON byte array (a
- * platform secret, never a file in the image). Local: read the file, creating
- * a fresh devnet keypair if it does not exist.
+ * platform secret, never a file in the image). Local: read
+ * an existing devnet keypair. Missing files fail closed to avoid creating an unintended admin.
  */
 export function loadKeypair(file: string): Keypair {
   const secret = process.env.KEEPER_SECRET_KEY;
@@ -72,14 +73,12 @@ export function loadKeypair(file: string): Keypair {
   if (fs.existsSync(p)) {
     return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(p, "utf8"))));
   }
-  const kp = Keypair.generate();
-  fs.writeFileSync(p, JSON.stringify(Array.from(kp.secretKey)), { mode: 0o600 });
-  console.log(`created ${p} (devnet only, never reuse on mainnet): ${kp.publicKey.toBase58()}`);
-  return kp;
+  throw new Error(`Keypair file not found: ${p}. Set ADMIN_KEYPAIR / KEEPER_KEYPAIR to the intended existing devnet wallet. No wallet was created.`);
 }
 
 /** What the agent knows about a market it created ("Will COIN be above STRIKE at END?"). */
 export interface MarketMeta {
+  collateralMint: string;
   pmMarket: string;
   marketId: number;
   coingeckoId: string;
@@ -113,11 +112,14 @@ export function loadRegistry(): Record<string, MarketMeta> {
       fs.writeFileSync(cfg.marketsFile, process.env.SEED_REGISTRY);
     } else return {};
   }
-  return JSON.parse(fs.readFileSync(cfg.marketsFile, "utf8"));
+  const registry: Record<string, MarketMeta> = JSON.parse(fs.readFileSync(cfg.marketsFile, "utf8"));
+  // Legacy SEED_REGISTRY entries must not count toward or settle the new USDC markets.
+  return Object.fromEntries(Object.entries(registry).filter(([, market]) => market.collateralMint === cfg.usdcMint.toBase58()));
 }
 
 export function saveMarketMeta(meta: MarketMeta) {
   const reg = loadRegistry();
   reg[meta.pmMarket] = meta;
+  fs.mkdirSync(path.dirname(cfg.marketsFile), { recursive: true });
   fs.writeFileSync(cfg.marketsFile, JSON.stringify(reg, null, 2));
 }

@@ -106,18 +106,5 @@ export async function tokenBalance(ctx: Ctx, mint: PublicKey, owner: PublicKey):
   }
 }
 
-/** Claim 1,000 mUSDC (and sometimes devnet SOL) from the pm-AMM devnet faucet. */
-export async function faucet(ctx: Ctx, owner: PublicKey) {
-  const res = await fetch(cfg.faucetUrl, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ wallet: owner.toBase58() }),
-  });
-  const body: any = await res.json();
-  if (!res.ok) throw new Error(`faucet ${res.status}: ${body.error ?? JSON.stringify(body)}`);
-  await ctx.connection.confirmTransaction(body.signature, "confirmed");
-  return body as { amount: number; sol: number };
-}
-
 export const fmtUsdc = (x: bigint) => (Number(x) / 1e6).toFixed(2);
 export const fmtPct = (micro: bigint) => (Number(micro) / 1e4).toFixed(1) + "%";

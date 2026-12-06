@@ -45,7 +45,7 @@ Client helpers: `keeper/src/prediction-credit.ts`. Large multi-program transacti
 
 ## Frontend and devnet deployment
 
-The backing mint is unchanged: pm-AMM devnet mUSDC (`3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ`). No USDC migration was performed.
+The default backing mint is Circle-issued Solana devnet USDC (`4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`). It requires a separate lending pool, wrapper and adapter configuration; existing mUSDC positions are not converted. See [USDC migration](../../docs/usdc-migration.md) for initialization and funding steps.
 
 Browser transactions use wallet-owned address lookup tables, so first use can require several wallet approvals and extra devnet SOL for rent. Restricted transactions do not use the legacy fee relay. Wallets must support versioned transactions. The connected UI was checked in headless Chrome, including instruction encoding and the undeployed-contract gate.
 

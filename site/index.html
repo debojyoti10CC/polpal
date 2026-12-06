@@ -203,7 +203,7 @@
       <details><summary><span class="num">02</span><span>How is collateral valued?</span><i aria-hidden="true">+</i></summary><p>YES is valued at min(pool spot, EMA, CoinGecko fair value). NO is valued at 1 − max of the same three. New borrows and collateral withdrawals pause when pool and fair price diverge by more than the market's limit.</p></details>
       <details><summary><span class="num">03</span><span>What happens near expiry?</span><i aria-hidden="true">+</i></summary><p>Max LTV ramps down to zero before expiry, and every loan can be closed inside the final close buffer. Resolved markets are valued at 1 or 0 straight from the pm-AMM account.</p></details>
       <details><summary><span class="num">04</span><span>How do I check a resolution?</span><i aria-hidden="true">+</i></summary><p>The first CoinGecko price point at or after expiry decides the outcome. Its evidence JSON is published, and its SHA-256 is in a Memo instruction in the resolving transaction. Re-fetch, hash and compare.</p></details>
-      <details><summary><span class="num">05</span><span>How do I try it?</span><i aria-hidden="true">+</i></summary><p>Connect Phantom, Solflare or Backpack on devnet, or use a burner wallet. The wallet menu claims 1,000 test mUSDC and requests devnet SOL.</p></details>
+      <details><summary><span class="num">05</span><span>How do I try it?</span><i aria-hidden="true">+</i></summary><p>Connect a wallet funded with Circle devnet USDC and trade YES or NO. Keep devnet SOL for fees. There are no USDC request buttons in the app.</p></details>
     </div>
   </section>
 
@@ -213,9 +213,9 @@
     <h2 id="devnet-title">Verified end to end. <span class="dim">Borrow, crash, liquidate.</span></h2>
     <dl class="addresses">
       <div><dt>Rugo Markets program</dt><dd>5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj</dd></div>
-      <div><dt>USDC pool</dt><dd>Akpwy6e4Vz8Z2f5AV1BhnkczbKAiYe5o32jusHiMyV5D</dd></div>
+      <div><dt>Circle devnet USDC pool</dt><dd>6rRD4mFX1CGDTPb2xidhXyRr8cYHb3G5nYB8c3dUUF2t</dd></div>
       <div><dt>pm-AMM program</dt><dd>GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y</dd></div>
-      <div><dt>mUSDC mint</dt><dd>3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ</dd></div>
+      <div><dt>Circle devnet USDC mint</dt><dd>4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU</dd></div>
       <div><dt>Prediction credit adapter</dt><dd>Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN</dd></div>
       <div><dt>Restricted USDC wrapper</dt><dd>EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB</dd></div>
     </dl>

@@ -14,7 +14,7 @@ async function main() {
   console.log(`POOL cash ${fmtUsdc(big(pool.cash))}  debt ${fmtUsdc(debt)}  reserves ${fmtUsdc(big(pool.reserves))}`);
 
   const reg = loadRegistry();
-  const listed = await ctx.program.account.listedMarket.all();
+  const listed = (await ctx.program.account.listedMarket.all()).filter(l => l.account.pool.equals(poolPda()));
   const pms = await fetchMarkets(ctx.pm, listed.map((l) => l.account.pmMarket));
   const now = Math.floor(Date.now() / 1000);
   for (const [i, l] of listed.entries()) {

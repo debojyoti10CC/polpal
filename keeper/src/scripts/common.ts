@@ -1,6 +1,6 @@
 import { BN } from "@anchor-lang/core";
 import { PublicKey } from "@solana/web3.js";
-import { Ctx, fmtUsdc, tokenBalance, faucet } from "../rugo";
+import { Ctx, fmtUsdc, tokenBalance } from "../rugo";
 import { cfg } from "../config";
 
 /** CLI flags: --key value or --flag. */
@@ -50,21 +50,15 @@ export function riskParamsFor(
   };
 }
 
-/** Make sure a wallet has some SOL and at least `minUsdc` mUSDC (via the pm-AMM faucet). */
+/** Require pre-funded Circle devnet USDC and SOL; Circle's faucet is interactive. */
 export async function ensureFunds(ctx: Ctx, owner: PublicKey, minUsdc = 50) {
   const usdc = await tokenBalance(ctx, cfg.usdcMint, owner);
-  if (usdc < BigInt(minUsdc * 1e6)) {
-    console.log("claiming mUSDC from the pm-AMM faucet…");
-    try {
-      const r = await faucet(ctx, owner);
-      if (r.sol) console.log(`faucet also sent ${r.sol} SOL`);
-    } catch (e) {
-      console.log(`faucet: ${(e as Error).message}`);
-    }
+  if (usdc < BigInt(Math.ceil(minUsdc * 1e6))) {
+    throw new Error(`Wallet ${owner.toBase58()} needs at least ${minUsdc} Circle devnet USDC (${cfg.usdcMint.toBase58()}). Fund it at ${cfg.faucetUrl}; select USDC and Solana Devnet.`);
   }
   const sol = await ctx.connection.getBalance(owner);
   console.log(
-    `wallet ${owner.toBase58()}  ${(sol / 1e9).toFixed(3)} SOL  ${fmtUsdc(await tokenBalance(ctx, cfg.usdcMint, owner))} mUSDC`,
+    `wallet ${owner.toBase58()}  ${(sol / 1e9).toFixed(3)} SOL  ${fmtUsdc(await tokenBalance(ctx, cfg.usdcMint, owner))} USDC`,
   );
   if (sol < 0.02e9) {
     throw new Error(`wallet needs devnet SOL: https://faucet.solana.com (address ${owner.toBase58()})`);

@@ -108,8 +108,8 @@
             Solana wallet for you. Or pick <em>Continue with a wallet</em> to use Phantom or another Solana wallet set to devnet.
           </li>
           <li>
-            <strong>Get test funds.</strong> The wallet menu claims 1,000 mUSDC from the pm-AMM faucet and requests a
-            small devnet SOL drip for fees.
+            <strong>Bring devnet USDC.</strong> Use a wallet already funded with Circle-issued Solana devnet USDC.
+            Keep devnet SOL for fees. The app has no USDC request buttons.
           </li>
           <li><strong>Pick a market.</strong> On <em>Markets</em>, open any live market. The chart shows pool price against the CoinGecko fair value.</li>
           <li><strong>Buy YES or NO.</strong> On the <em>Trade</em> tab, pick a side and an amount, then buy.</li>
@@ -126,8 +126,8 @@
           close to its fair value.
         </div>
         <p>
-          Loans opened before restricted credit (direct mUSDC loans) are still listed under <em>Legacy repay</em>, where
-          you can repay them and unlock collateral.
+          The Circle USDC pool is separate from the old mock-USDC pool. Existing mUSDC positions are not converted;
+          use the legacy deployment configured for that mint to repay or withdraw them.
         </p>
 
         <h2 id="borrow">Borrowing</h2>
@@ -177,7 +177,7 @@ fair      = Φ((ln(S/K) − σ²T/2) / (σ√T))</code></pre>
 
         <h2 id="lend">Lending</h2>
         <p>
-          Lenders deposit mUSDC into the pool and earn the supply rate. Supply APR = borrow APR × utilization × (1 − reserve
+          Lenders deposit Circle devnet USDC into the pool and earn the supply rate. Supply APR = borrow APR × utilization × (1 − reserve
           factor). Withdraw any time while the pool has free cash.
         </p>
 
@@ -222,9 +222,9 @@ fair      = Φ((ln(S/K) − σ²T/2) / (σ√T))</code></pre>
             <tr><td>Rugo lending program</td><td><code>5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj</code></td></tr>
             <tr><td>Prediction credit adapter</td><td><code>Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN</code></td></tr>
             <tr><td>Restricted USDC wrapper</td><td><code>EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB</code></td></tr>
-            <tr><td>USDC pool</td><td><code>Akpwy6e4Vz8Z2f5AV1BhnkczbKAiYe5o32jusHiMyV5D</code></td></tr>
+            <tr><td>Circle devnet USDC pool</td><td><code>6rRD4mFX1CGDTPb2xidhXyRr8cYHb3G5nYB8c3dUUF2t</code></td></tr>
             <tr><td>pm-AMM program</td><td><code>GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y</code></td></tr>
-            <tr><td>mUSDC mint</td><td><code>3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ</code></td></tr>
+            <tr><td>Circle devnet USDC mint</td><td><code>4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU</code></td></tr>
           </tbody>
         </table>
 

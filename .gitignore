@@ -7,6 +7,8 @@ node_modules/
 *-wallet.json
 *-keypair.json
 keeper/markets.json
+keeper/markets-*.json
+keeper/data-usdc/
 app/dist/
 app/public/agent-feed.json
 *.log

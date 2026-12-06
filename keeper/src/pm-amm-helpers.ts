@@ -114,7 +114,7 @@ export interface SwapQuote {
 
 /**
  * Exact quote for `client.send.swap(market, direction, amountIn, minOutput)`.
- * `amountIn` in raw 6-dp units (5_000_000 = 5 mUSDC or 5 tokens).
+ * `amountIn` in raw 6-dp units (5_000_000 = 5 USDC or 5 tokens).
  */
 export function quoteSwap(
   m: MarketAccount,

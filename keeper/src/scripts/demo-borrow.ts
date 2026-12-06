@@ -50,7 +50,7 @@ async function main() {
   const q = quoteSwap(pm, direction, raw);
   await ctx.pm.send.swap(pmMarket, direction, raw, minOutput(q, 100));
   const tokens = await tokenBalance(ctx, mint, borrower.publicKey);
-  console.log(`bought ${fmtUsdc(tokens)} ${side === SIDE_YES ? "YES" : "NO"} for ${buyUsdc} mUSDC`);
+  console.log(`bought ${fmtUsdc(tokens)} ${side === SIDE_YES ? "YES" : "NO"} for ${buyUsdc} USDC`);
 
   // 2. Lock it as collateral.
   const loan = loanPda(listed, borrower.publicKey, side);
@@ -105,7 +105,7 @@ async function main() {
     })
     .rpc();
   console.log(
-    `borrowed ${fmtUsdc(amount)} mUSDC against ${fmtUsdc(h.value)} collateral value ` +
+    `borrowed ${fmtUsdc(amount)} USDC against ${fmtUsdc(h.value)} collateral value ` +
       `(pool ${fmtUsdc(big(lm.yesPrice))}, fair ${fmtUsdc(big(lm.fairPrice))}, spot now ${(marketState(pm).price * 100).toFixed(1)}%)  tx ${sig}`,
   );
 }

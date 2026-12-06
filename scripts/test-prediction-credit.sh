@@ -15,9 +15,31 @@ for entry in \
     solana program dump --url devnet "$program" "$cache/$name.so"
   fi
 done
-for program in restricted-usdc rugo prediction-credit; do
-  cargo build-sbf --manifest-path "programs/$program/Cargo.toml"
-done
+binaries=target/deploy
+if [[ "${1:-}" == "--deployed-programs" ]]; then
+  version=$(solana-test-validator --version | awk '{print $2}')
+  if (( ${version%%.*} < 4 )); then
+    echo "Deployed SBPF v3 bytecode needs Agave 4.x or newer; local validator is $version. Use the default source-build test instead." >&2
+    exit 1
+  fi
+  # Validate exactly the bytecode currently on devnet, still on a local ledger.
+  binaries=$(mktemp -d "${TMPDIR:-/tmp}/polpal-deployed-bytecode.XXXXXX")
+  for entry in \
+    '5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj rugo' \
+    'EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB restricted_usdc' \
+    'Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN prediction_credit'; do
+    read -r program name <<< "$entry"
+    solana program dump --url devnet "$program" "$binaries/$name.so"
+  done
+  echo "Testing deployed devnet bytecode on localnet: $binaries"
+elif [[ $# -eq 0 ]]; then
+  for program in restricted-usdc rugo prediction-credit; do
+    cargo build-sbf --manifest-path "programs/$program/Cargo.toml"
+  done
+else
+  echo "Usage: $0 [--deployed-programs]" >&2
+  exit 1
+fi
 ledger=$(mktemp -d "${TMPDIR:-/tmp}/polpal-credit-test.XXXXXX")
 validator_pid=""
 cleanup() {
@@ -32,9 +54,9 @@ if node -e 'const s=require("net").connect(18999,"127.0.0.1");s.on("connect",()=
 fi
 solana-test-validator --ledger "$ledger" --rpc-port 18999 --faucet-port 19900 \
   --gossip-port 18800 --dynamic-port-range 18801-18830 \
-  --bpf-program EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB target/deploy/restricted_usdc.so \
-  --bpf-program Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN target/deploy/prediction_credit.so \
-  --bpf-program 5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj target/deploy/rugo.so \
+  --bpf-program EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB "$binaries/restricted_usdc.so" \
+  --bpf-program Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN "$binaries/prediction_credit.so" \
+  --bpf-program 5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj "$binaries/rugo.so" \
   --bpf-program GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y "$cache/pm-amm.so" \
   --bpf-program metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s "$cache/metadata.so" \
   > "$ledger/validator.log" 2>&1 &
@@ -46,4 +68,4 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 if [[ "$ready" != true ]]; then echo 'Local validator did not start' >&2; exit 1; fi
-(cd keeper && npx tsx src/scripts/test-restricted-usdc.ts && npx tsx src/scripts/test-prediction-credit.ts)
+(cd keeper && npx tsx src/scripts/test-restricted-usdc.ts && npx tsx src/scripts/test-relayer-local.ts && npx tsx src/scripts/test-prediction-credit.ts)

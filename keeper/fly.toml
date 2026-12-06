@@ -9,6 +9,8 @@ primary_region = "iad"
   DATA_DIR = "/data"
   PORT = "8080"
   KEEPER_INTERVAL_SECS = "20"
+  RPC_URL = "https://api.devnet.solana.com"
+  USDC_MINT = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
 
 [mounts]
   source = "keeper_data"

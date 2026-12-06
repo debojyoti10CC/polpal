@@ -23,16 +23,16 @@ function describe(e: ActivityEvent, names: Map<string, string>, loanMarket: Map<
   const market = names.get(listed) ?? "a market";
   switch (e.name) {
     case "Borrowed":
-      return { tone: "", text: `${short(d.owner)} borrowed ${usdc(big(d.amount))} mUSDC on ${market}` };
+      return { tone: "", text: `${short(d.owner)} borrowed ${usdc(big(d.amount))} USDC on ${market}` };
     case "Repaid":
-      return { tone: "yes", text: `${short(d.payer)} repaid ${usdc(big(d.amount))} mUSDC on ${market}` };
+      return { tone: "yes", text: `${short(d.payer)} repaid ${usdc(big(d.amount))} USDC on ${market}` };
     case "Liquidated":
       return {
         tone: "no",
-        text: `${d.forced ? "Forced close" : "Liquidation"} on ${market}: ${usdc(big(d.repaid))} mUSDC repaid, ${usdc(big(d.seized))} tokens seized at ${pct(big(d.price))}`,
+        text: `${d.forced ? "Forced close" : "Liquidation"} on ${market}: ${usdc(big(d.repaid))} USDC repaid, ${usdc(big(d.seized))} tokens seized at ${pct(big(d.price))}`,
       };
     case "BadDebtWrittenOff":
-      return { tone: "warn", text: `Bad debt written off on ${market}: ${usdc(big(d.amount))} mUSDC` };
+      return { tone: "warn", text: `Bad debt written off on ${market}: ${usdc(big(d.amount))} USDC` };
     case "PricePushed":
       return { tone: "muted", text: `Oracle: ${market} pool ${pct(big(d.yesPrice))}, fair ${pct(big(d.fairPrice))}` };
     default:
@@ -68,7 +68,11 @@ export function ActivityPage() {
     load();
   }, [load]);
 
-  const shown = (events ?? []).filter((e) => showOracle || e.name !== "PricePushed");
+  const shown = (events ?? []).filter((e) => {
+    if (!showOracle && e.name === "PricePushed") return false;
+    const listed = e.data.listedMarket?.toBase58?.() ?? loanMarket.get(e.data.loan?.toBase58?.() ?? "");
+    return listed ? names.has(listed) : !showOracle;
+  });
   const now = Math.floor(Date.now() / 1000);
 
   return (

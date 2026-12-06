@@ -122,6 +122,7 @@ function writeAgentFeed(registry: Record<string, MarketMeta>, quotes: Map<string
     fs.mkdirSync(path.dirname(cfg.agentFeedFile), { recursive: true });
     fs.writeFileSync(cfg.agentFeedFile, JSON.stringify({
         updatedAt: Math.floor(Date.now() / 1000),
+        collateralMint: cfg.usdcMint.toBase58(),
         markets,
         events: agentEvents(),
         decisions: recentDecisions(80),
@@ -145,7 +146,7 @@ async function tick(ctx: Ctx) {
   }
   const registry = loadRegistry();
 
-  const listed = await ctx.program.account.listedMarket.all();
+  const listed = (await ctx.program.account.listedMarket.all()).filter(l => l.account.pool.equals(pool));
   if (listed.length === 0) {
     log("no listed markets: run `npm run create:market`");
     return;
@@ -372,8 +373,8 @@ async function liquidate(
     title: `Liquidated loan ${loan.publicKey.toBase58().slice(0, 6)}${h.forced ? " (forced close)" : ""}`,
     inputs: [
       chain("Health", +h.health.toFixed(3), loan.publicKey.toBase58()),
-      chain("Debt", fmtUsdc(h.debt), loan.publicKey.toBase58(), "mUSDC"),
-      computed("Repaid", fmtUsdc(repay), "min(debt × close factor, keeper USDC)", "mUSDC"),
+      chain("Debt", fmtUsdc(h.debt), loan.publicKey.toBase58(), "USDC"),
+      computed("Repaid", fmtUsdc(repay), "min(debt × close factor, keeper USDC)", "USDC"),
       computed("Seized", fmtUsdc(seize), "repaid × (1 + bonus) / collateral price", "tokens"),
     ],
     rule: "Liquidate below health 1.0, or any loan inside the close buffer before expiry.",

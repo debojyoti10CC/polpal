@@ -4,7 +4,7 @@ import { BN } from "@anchor-lang/core";
 import { ComputeBudgetProgram, Keypair, SystemProgram, Transaction, sendAndConfirmTransaction } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID, createTransferCheckedInstruction, getOrCreateAssociatedTokenAccount } from "@solana/spl-token";
 import { cfg, loadKeypair } from "../config";
-import { ata, faucet, lenderPda, makeCtx, poolPda, vaultPda } from "../rugo";
+import { ata, lenderPda, makeCtx, poolPda, vaultPda } from "../rugo";
 
 async function main() {
   const payer = loadKeypair(cfg.keeperKeypairPath);
@@ -15,7 +15,7 @@ async function main() {
   fs.writeFileSync(file, JSON.stringify([...user.secretKey]), { mode: 0o600 });
   console.log("Test wallet", user.publicKey.toBase58(), "recovery file", file);
   const sponsorAta = await getOrCreateAssociatedTokenAccount(ctx.connection, payer, cfg.usdcMint, payer.publicKey);
-  if (sponsorAta.amount < 2_000_000n) await faucet(ctx, payer.publicKey);
+  assert.ok(sponsorAta.amount >= 2_000_000n, `Fund the sponsor with at least 2 Circle devnet USDC at ${cfg.faucetUrl} (Solana Devnet)`);
   const userAta = await getOrCreateAssociatedTokenAccount(ctx.connection, payer, cfg.usdcMint, user.publicKey);
   await sendAndConfirmTransaction(ctx.connection, new Transaction().add(createTransferCheckedInstruction(sponsorAta.address, cfg.usdcMint, userAta.address, payer.publicKey, 2_000_000n, 6)), [payer]);
   assert.equal(await ctx.connection.getBalance(user.publicKey), 0);
@@ -30,7 +30,7 @@ async function main() {
     return result;
   };
   const quote = await post("prepare", { wallet: user.publicKey.toBase58(), transaction: original.serialize({ requireAllSignatures: false }).toString("base64") });
-  assert.equal(quote.feeMusdc, "0.10");
+  assert.equal(quote.feeUsdc, "0.10");
   const tx = Transaction.from(Buffer.from(quote.transaction, "base64"));
   assert.equal(tx.feePayer?.toBase58(), payer.publicKey.toBase58());
   tx.partialSign(user);
@@ -40,7 +40,7 @@ async function main() {
   assert.equal((await ctx.connection.getTokenAccountBalance(userAta.address)).value.amount, "900000");
   const position = await ctx.program.account.lenderPosition.fetch(lenderPda(pool, user.publicKey));
   assert(BigInt(position.shares.toString()) > 0n);
-  console.log("PASS: zero-SOL wallet deposited 1 mUSDC and paid 0.10 mUSDC; shares", position.shares.toString());
+  console.log("PASS: zero-SOL wallet deposited 1 USDC and paid 0.10 USDC; shares", position.shares.toString());
   console.log(`https://explorer.solana.com/tx/${result.signature}?cluster=devnet`);
   console.log("Remaining SOL", await ctx.connection.getBalance(user.publicKey));
 }

@@ -73,6 +73,7 @@ export interface UserView {
 }
 
 export interface AgentFeed {
+  collateralMint: string;
   updatedAt: number;
   markets: Record<
     string,
@@ -295,7 +296,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         oracle: p.oracle,
       };
 
-      const listed = await program.account.listedMarket.all();
+      // Never mix legacy mock-USDC listings with the selected USDC pool.
+      const listed = (await program.account.listedMarket.all()).filter(l => l.account.pool.equals(poolAddr));
       const pms = await fetchMarkets(pm, listed.map((l) => l.account.pmMarket));
       const mv: MarketView[] = [];
       listed.forEach((l, i) => {
@@ -364,7 +366,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
       fetch(config.agentFeedUrl, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
-        .then((j) => j && setAgent(j))
+        .then((j) => setAgent(j?.collateralMint === config.usdcMint.toBase58() ? j : null))
         .catch(() => {});
 
       setError(null);

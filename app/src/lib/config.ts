@@ -7,8 +7,7 @@ export const config = {
   cluster: "devnet" as const,
   rugoProgramId: new PublicKey(idl.address),
   pmAmmProgramId: new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"),
-  usdcMint: new PublicKey(import.meta.env.VITE_USDC_MINT || "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ"),
-  faucetUrl: "https://pm-amm-devnet.vercel.app/api/faucet",
+  usdcMint: new PublicKey(import.meta.env.VITE_USDC_MINT || "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"),
   pmAmmAppUrl: "https://pm-amm-devnet.vercel.app",
   /** Written by the keeper each tick (CoinGecko spot, fair value, evidence). Optional. */
   agentFeedUrl: import.meta.env.VITE_AGENT_FEED_URL || "/agent-feed.json",

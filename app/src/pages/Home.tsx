@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { MarketCard } from "../components/market";
 import { Button, Empty, Skeleton, Stat, useToast } from "../components/ui";
-import { airdropSol, claimFaucet, explainError } from "../lib/client";
+import { airdropSol, explainError } from "../lib/client";
 import { useData } from "../lib/data";
 import { pctNum, usdc } from "../lib/format";
 import { useWallet } from "../lib/wallet";
@@ -47,25 +47,11 @@ export function HomePage() {
       ),
     },
     {
-      title: "Get test funds",
-      body: "Free devnet SOL and 1,000 mUSDC.",
+      title: "Use devnet USDC",
+      body: "Bring your own devnet USDC to trade. Keep devnet SOL for fees.",
       done: funded,
       action: (
         <div className="row">
-          <Button
-            size="small"
-            variant="primary"
-            disabled={!wallet || busy !== null}
-            loading={busy === "usdc"}
-            onClick={() =>
-              act("usdc", async () => {
-                const r = await claimFaucet(wallet!.publicKey);
-                return `Received ${r.amount ?? 1000} mUSDC${r.sol ? ` and ${r.sol} SOL` : ""}.`;
-              })
-            }
-          >
-            1,000 mUSDC
-          </Button>
           <Button
             size="small"
             disabled={!wallet || busy !== null}

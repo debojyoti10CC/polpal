@@ -252,7 +252,7 @@ export function guardian(i: GuardianInput, sideYes: number) {
     subject: i.loan,
     title: `Guardian ${level.toUpperCase()}: ${sym} ${alert.side} loan ${i.loan.slice(0, 6)}`,
     inputs: [
-      chain("Debt", +(Number(i.debt) / 1e6).toFixed(2), i.loan, "mUSDC"),
+      chain("Debt", +(Number(i.debt) / 1e6).toFixed(2), i.loan, "USDC"),
       chain("Collateral", +(Number(i.collateral) / 1e6).toFixed(2), i.loan, `${alert.side} tokens`),
       chain("Liquidation threshold", i.liqThresholdBps / 100, i.meta.pmMarket, "%"),
       computed("YES price at liquidation", +(liqYes * 100).toFixed(2), "debt / (collateral × threshold), mirrored for NO", "%"),

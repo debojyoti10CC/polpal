@@ -36,7 +36,7 @@ export function CreditPortfolio() {
     {error && <p role="alert" className="small muted">{error}</p>}
     {rows.length === 0 ? <p className="small muted">No restricted positions found. Open one from a market’s Credit tab when devnet contracts are ready.</p> : rows.map(({ market, side, state }) => <div className="stack" key={`${market.listed}:${side}`}>
       <a href={`#/market/${market.pmMarket}`}>{market.name} · {side === 1 ? "YES" : "NO"} collateral</a>
-      <span className="small">{state.defaulted ? "Defaulted" : state.closed ? "Closed" : state.settled ? "Settled" : "Open"} · credit {usdc(state.credit)} · debt {pool ? usdc(debtFromShares(state.debtShares, pool.borrowIndex)) : "—"} mUSDC · escrow YES / NO {usdc(state.yes)} / {usdc(state.no)}</span>
+      <span className="small">{state.defaulted ? "Defaulted" : state.closed ? "Closed" : state.settled ? "Settled" : "Open"} · credit {usdc(state.credit)} · debt {pool ? usdc(debtFromShares(state.debtShares, pool.borrowIndex)) : "—"} USDC · escrow YES / NO {usdc(state.yes)} / {usdc(state.no)}</span>
     </div>)}
   </section>;
 }

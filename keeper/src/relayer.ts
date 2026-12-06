@@ -13,7 +13,7 @@ export const enabled = () => process.env.RELAYER_ENABLED === "1" && !cfg.dryRun;
 const budget = 100_000_000; // shortcut: process-lifetime budget; use durable accounting before multi-instance hosting.
 
 export async function relay(ctx: Ctx, action: string, body: any) {
-  if (!enabled()) throw new Error("mUSDC relayer is disabled; use devnet SOL");
+  if (!enabled()) throw new Error("USDC relayer is disabled; use devnet SOL");
   if (await ctx.connection.getGenesisHash() !== "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG") throw new Error("Relayer requires Solana devnet");
   for (const [id, q] of pending) if (q.expires < Date.now()) pending.delete(id);
   if (action === "prepare") {
@@ -36,22 +36,26 @@ export async function relay(ctx: Ctx, action: string, body: any) {
     const cost = funding + 100_000;
     if (spent + cost > budget) throw new Error("Relayer budget exhausted");
     if (await ctx.connection.getBalance(ctx.payer.publicKey) < cost + cfg.gasReserveSol * 1e9) throw new Error("Relayer reserve is low");
-    const fee = 100_000n; // 0.10 devnet mUSDC, including up to 0.01 SOL account funding.
+    const fee = 100_000n; // 0.10 Circle devnet USDC, including up to 0.01 SOL account funding.
     const source = getAssociatedTokenAddressSync(cfg.usdcMint, wallet);
-    if (BigInt((await ctx.connection.getTokenAccountBalance(source)).value.amount) < fee) throw new Error("Need at least 0.10 mUSDC for relayed fees");
+    if (BigInt((await ctx.connection.getTokenAccountBalance(source)).value.amount) < fee) throw new Error("Need at least 0.10 USDC for relayed fees");
     const destination = getAssociatedTokenAddressSync(cfg.usdcMint, ctx.payer.publicKey);
-    if (!await ctx.connection.getAccountInfo(destination)) throw new Error("Relayer mUSDC account is not initialized");
+    if (!await ctx.connection.getAccountInfo(destination)) throw new Error("Relayer USDC account is not initialized");
     const latest = await ctx.connection.getLatestBlockhash();
     const tx = new Transaction({ feePayer: ctx.payer.publicKey, ...latest }).add(
       SystemProgram.transfer({ fromPubkey: ctx.payer.publicKey, toPubkey: wallet, lamports: funding }),
       createTransferCheckedInstruction(source, cfg.usdcMint, destination, wallet, fee, 6),
       ...input.instructions,
     );
+    // Bound client-selected priority fees as well as the SOL top-up. Otherwise
+    // a ComputeBudget unit price could exceed the reserved sponsor budget.
+    const networkFee = (await ctx.connection.getFeeForMessage(tx.compileMessage(), "confirmed")).value;
+    if (networkFee === null || networkFee > 100_000) throw new Error("Relayer network fee exceeds the 0.0001 SOL limit");
     const message = tx.serializeMessage();
     const id = randomUUID();
     pending.set(id, { message, expires: Date.now() + 60_000, wallet: key, cost });
     last.set(key, Date.now());
-    return { id, transaction: tx.serialize({ requireAllSignatures: false }).toString("base64"), ...latest, feeMusdc: "0.10", fundingLamports: funding };
+    return { id, transaction: tx.serialize({ requireAllSignatures: false }).toString("base64"), ...latest, feeUsdc: "0.10", fundingLamports: funding };
   }
   if (action !== "submit") throw new Error("Unknown relayer action");
   const q = pending.get(body.id);

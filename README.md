@@ -22,14 +22,17 @@ The site and the app are static Cloudflare Workers (`site/wrangler.jsonc`, `app/
 
 The market **Credit** tab runs the full loop on devnet: open position, lock collateral, borrow restricted credit, trade YES/NO inside escrow, repay, close and withdraw. Existing direct loans remain under **Legacy repay**. See [`programs/prediction-credit/README.md`](programs/prediction-credit/README.md) for the design and safety limits.
 
-## Live on devnet
+## Devnet deployment
+
+The source now defaults to **Circle devnet USDC**. The new pool and wrapper configuration require initialization before trading; existing mUSDC positions are not converted. See [USDC migration steps](docs/usdc-migration.md). Hosted deployments must be rebuilt/restarted with the matching mint. Operator commands and acceptance tests are in that runbook; [local test results](docs/usdc-test-results.md) are recorded separately.
 
 | What | Address |
 |---|---|
 | Rugo Markets program | `5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj` |
-| USDC pool | `Akpwy6e4Vz8Z2f5AV1BhnkczbKAiYe5o32jusHiMyV5D` |
+| Circle USDC pool (derived; requires initialization) | `6rRD4mFX1CGDTPb2xidhXyRr8cYHb3G5nYB8c3dUUF2t` |
+| Legacy mUSDC pool | `Akpwy6e4Vz8Z2f5AV1BhnkczbKAiYe5o32jusHiMyV5D` |
 | pm-AMM program | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` |
-| mUSDC mint | `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ` |
+| Circle devnet USDC mint | `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` |
 | Prediction credit adapter | `Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN` |
 | Restricted USDC wrapper | `EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB` |
 | First market (SOL > $71.23, 4 Dec 04:05 UTC) | pm-AMM `GRqzwYJzJVv871dmY8x8E1zQY3Wv214m3SWeh7vqay9Q` |
@@ -51,7 +54,7 @@ The full loop has been verified on devnet: borrow, then a price crash, then a ke
 - **Scout** keeps `AGENT_TARGET_LIVE` markets open (default 3). It runs every `AGENT_SCOUT_SECS` (default 600).
   - It picks the first asset in `AGENT_COINS` that has no live market. The default list is SOL, BTC, ETH, JUP and BONK.
   - It sets the strike so the opening fair price is about 50%.
-  - It creates the pm-AMM market with `AGENT_LIQUIDITY` mUSDC (default 200), for `AGENT_HOURS` (default 24), and lists it on Rugo Markets.
+  - It creates the pm-AMM market with `AGENT_LIQUIDITY` USDC (default 200), for `AGENT_HOURS` (default 24), and lists it on Rugo Markets.
   - Set `AGENT_TARGET_LIVE=0` to disable.
 - **Resolve** settles each expired market.
   - The first CoinGecko `/coins/{id}/market_chart/range` point at or after `end_ts` decides the outcome: YES if price > strike.
@@ -96,7 +99,7 @@ The keeper is a single long-running process. Hosted mode is switched on by envir
 | `COINGECKO_API_KEY`, `COINGECKO_PLAN=pro` | CoinGecko access, set as a secret. |
 | `RPC_URL` | Devnet RPC (Helius recommended), set as a secret. |
 | `DATA_DIR=/data` | Persistent volume for the market registry, evidence and feed. |
-| `SEED_REGISTRY` | Contents of `keeper/markets.json`. Used only on first boot of an empty volume. |
+| `SEED_REGISTRY` | Contents of the selected mint's `markets-<mint>.json`, including each entry's `collateralMint`. Used only before that registry file first exists. Do not seed old mUSDC markets into the new pool. |
 | `PORT=8080` | Serves `/agent-feed.json`, `/evidence/<market>.json`, `/health` (503 when no tick in 5 min) and `POST /gas`. |
 | `GAS_DRIP_SOL` | Devnet SOL sent to a new wallet by `POST /gas` (default 0.05; 0 disables). One drip per wallet per day, 3 per IP, `GAS_DAILY_CAP` total (default 100), never below `GAS_RESERVE_SOL` (default 2). Devnet's RPC airdrop is closed, so this is how new users pay fees. |
 
@@ -106,7 +109,7 @@ Fly.io, using `keeper/Dockerfile` and `keeper/fly.toml`:
 cd keeper
 fly launch --no-deploy --copy-config --name <your-app-name>
 fly volumes create keeper_data --size 1 --region iad
-fly secrets set KEEPER_SECRET_KEY="$(cat keeper-wallet.json)" COINGECKO_API_KEY=... COINGECKO_PLAN=pro RPC_URL=... SEED_REGISTRY="$(cat markets.json)"
+fly secrets set KEEPER_SECRET_KEY="$(cat keeper-wallet.json)" COINGECKO_API_KEY=... COINGECKO_PLAN=pro RPC_URL=... SEED_REGISTRY="$(cat markets-4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU.json)"
 fly deploy
 curl https://<your-app-name>.fly.dev/health
 ```
@@ -127,7 +130,7 @@ npm run build      # static build in app/dist
 ```
 
 - **Connect:** Privy login (email, Google or X creates an embedded Solana wallet), or an external Solana wallet through Privy. Set `VITE_PRIVY_APP_ID` (public). Allowed origins are set in the Privy dashboard.
-- **Get test funds:** the wallet menu claims 1,000 mUSDC from the pm-AMM faucet and requests devnet SOL.
+- **Trading funds:** connect a wallet already funded with Circle devnet USDC. There are no USDC request/faucet buttons in the app. The wallet menu can request devnet SOL for fees. Mock mUSDC is not accepted by the default pool.
 - **RPC:** the public devnet RPC rate-limits hard. Set `VITE_RPC_URL` in `app/.env` to a Helius devnet URL. Use a domain-restricted key, because `VITE_*` values ship to the browser.
 - **CoinGecko key:** stays server-side in `keeper/.env`. The app only reads on-chain prices and the keeper's public feed, which contains no secrets.
 
@@ -144,10 +147,10 @@ Devnet runs Agave 4.x and rejects SBPF v0–v2 deploys from current toolchains. 
 
 Price data is provided by [CoinGecko](https://www.coingecko.com/en/api). Markets run on [pm-AMM](https://pm-amm-devnet.vercel.app) (Paradigm's dynamic pm-AMM on Solana).
 
-### Automatic mUSDC fee relay (devnet prototype)
+### Automatic USDC fee relay (devnet prototype)
 
-The shared app sender uses normal SOL payment above a conservative 0.01 SOL balance threshold. Below it, the app requests a server-built quote and asks approval for a 0.10 mUSDC charge before wallet signing. The atomic transaction funds the user up to 0.01 SOL (instruction-level rent payers remain the user), collects mUSDC, and performs the app action. Unused SOL remains in the user wallet. This is a fixed devnet subsidy, not a market-priced SOL conversion or exact rent estimator. Actions requiring more funding fail simulation; use the existing SOL drip.
+The shared app sender uses normal SOL payment above a conservative 0.01 SOL balance threshold. Below it, the app requests a server-built quote and asks approval for a 0.10 USDC charge before wallet signing. The atomic transaction funds the user up to 0.01 SOL (instruction-level rent payers remain the user), collects USDC, and performs the app action. Unused SOL remains in the user wallet. This is a fixed devnet subsidy, not a market-priced SOL conversion or exact rent estimator. Actions requiring more funding fail simulation; use the existing SOL drip.
 
-Enable with `RELAYER_ENABLED=1`, `DRY_RUN=0`, and `PORT=8787` in the keeper environment. Fund the configured keeper wallet with devnet SOL above `GAS_RESERVE_SOL` and initialize its mUSDC associated token account first. Hosted apps use the relay next to their configured gas/feed endpoint. Never run a second market keeper alongside an existing one.
+Enable with `RELAYER_ENABLED=1`, `DRY_RUN=0`, and `PORT=8787` in the keeper environment. Fund the configured keeper wallet with devnet SOL above `GAS_RESERVE_SOL` and initialize its Circle devnet USDC associated token account first. Hosted apps use the relay next to their configured gas/feed endpoint. Never run a second market keeper alongside an existing one.
 
 The relayer restricts top-level programs/signers, rejects sponsor account references, pins messages to short-lived quotes, verifies user signatures, simulates before submission, and reserves a 0.1 SOL process-lifetime budget. It is disabled by default. Restart resets budget/rate counters: use durable accounting, stronger abuse controls and a dedicated low-balance signer before public hosting. Failed submissions can still cost sponsor SOL. Wallet and successful zero-SOL devnet flows have not yet been tested.

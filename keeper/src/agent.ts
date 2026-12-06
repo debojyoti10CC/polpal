@@ -19,7 +19,7 @@ import { getPriceRange, getSigma } from "./coingecko";
 import { cg, chain, computed, recordDecision } from "./decisions";
 import { riskTier, screenUniverse } from "./research";
 import { createAndListMarket } from "./market-factory";
-import { big, fmtUsdc, poolPda, sendIxs, tokenBalance, faucet, type Ctx } from "./rugo";
+import { big, fmtUsdc, poolPda, sendIxs, tokenBalance, type Ctx } from "./rugo";
 
 const MEMO_PROGRAM = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
 /** Resolution waits at most this long after end_ts for a CoinGecko data point. */
@@ -158,15 +158,14 @@ export async function scout(ctx: Ctx, log: (...a: unknown[]) => void) {
   try {
     const need = BigInt(Math.ceil((cfg.agentLiquidity + 20) * 1e6));
     if ((await tokenBalance(ctx, cfg.usdcMint, ctx.payer.publicKey)) < need) {
-      await faucet(ctx, ctx.payer.publicKey).catch(() => {});
       if ((await tokenBalance(ctx, cfg.usdcMint, ctx.payer.publicKey)) < need) {
-        record({ kind: "error", text: `scout: keeper needs ${cfg.agentLiquidity + 20} mUSDC to seed a market` }, log);
+        record({ kind: "error", text: `scout: keeper needs ${cfg.agentLiquidity + 20} USDC to seed a market; fund at ${cfg.faucetUrl} (Solana Devnet)` }, log);
         recordDecision({
           kind: "skip",
           subject: pick.id,
-          title: `Skipped ${pick.symbol}: not enough mUSDC to seed liquidity`,
-          inputs: [chain("Keeper mUSDC", "below need", ctx.payer.publicKey.toBase58())],
-          rule: `Seeding needs ${cfg.agentLiquidity + 20} mUSDC`,
+          title: `Skipped ${pick.symbol}: not enough USDC to seed liquidity`,
+          inputs: [chain("Keeper USDC", "below need", ctx.payer.publicKey.toBase58())],
+          rule: `Seeding needs ${cfg.agentLiquidity + 20} USDC`,
           outcome: "Retry next scout run.",
         });
         return;
@@ -195,7 +194,7 @@ export async function scout(ctx: Ctx, log: (...a: unknown[]) => void) {
         computed("Duration", cfg.agentHours, "AGENT_HOURS", "h"),
         computed("Strike", meta.strike, "K such that fair YES = 50%", "USD"),
         computed("Opening fair YES", +(res.fair * 100).toFixed(2), "Φ((ln(S/K) − σ²T/2)/(σ√T))", "%"),
-        computed("Seed liquidity", cfg.agentLiquidity, "AGENT_LIQUIDITY", "mUSDC"),
+        computed("Seed liquidity", cfg.agentLiquidity, "AGENT_LIQUIDITY", "USDC"),
       ],
       rule: "Strike at ~50% fair odds; pm-AMM pool seeded at the fair price; listed on Rugo Markets with the tier limits.",
       outcome: `Created pm-AMM market ${meta.pmMarket} and listed it (tier ${tier.tier}).`,
@@ -213,7 +212,7 @@ export async function scout(ctx: Ctx, log: (...a: unknown[]) => void) {
           : computed("24h volume", Math.round(pick.volume), "not available", "USD"),
       ],
       rule: "A: σ <= 80% and volume >= $100M: LTV 40%, threshold 55%. B: σ <= 130% and volume >= $20M: LTV 30%, threshold 45%. C: otherwise: LTV 20%, threshold 35%.",
-      outcome: `Tier ${tier.tier} (${tier.reason}): max LTV ${tier.maxLtvBps / 100}%, liquidation threshold ${tier.liqThresholdBps / 100}%, bonus ${tier.liqBonusBps / 100}%, debt ceiling ${tier.ceiling} mUSDC.`,
+      outcome: `Tier ${tier.tier} (${tier.reason}): max LTV ${tier.maxLtvBps / 100}%, liquidation threshold ${tier.liqThresholdBps / 100}%, bonus ${tier.liqBonusBps / 100}%, debt ceiling ${tier.ceiling} USDC.`,
     });
     record({ kind: "created", market: meta.pmMarket, sig, text: `created "${meta.question}" (${pick.group}, tier ${tier.tier}) at fair ${(meta.openingFairPrice * 100).toFixed(1)}%` }, log);
   } catch (e) {
@@ -230,7 +229,7 @@ export async function writeOffs(ctx: Ctx, log: (...a: unknown[]) => void) {
   if (!poolAcc.admin.equals(ctx.payer.publicKey)) return;
   const loans = (await ctx.program.account.loan.all()).filter((l) => big(l.account.debtShares) > 0n);
   if (loans.length === 0) return;
-  const listed = new Map((await ctx.program.account.listedMarket.all()).map((l) => [l.publicKey.toBase58(), l]));
+  const listed = new Map((await ctx.program.account.listedMarket.all()).filter(l => l.account.pool.equals(pool)).map((l) => [l.publicKey.toBase58(), l]));
   for (const loan of loans) {
     // PDA-controlled loans must sweep their program's recovery escrow first.
     if (!PublicKey.isOnCurve(loan.account.owner.toBytes())) continue;
@@ -247,13 +246,13 @@ export async function writeOffs(ctx: Ctx, log: (...a: unknown[]) => void) {
             .writeOffBadDebt()
             .accountsStrict({ admin: ctx.payer.publicKey, pool, listedMarket: l.publicKey, pmMarket: l.account.pmMarket, loan: loan.publicKey })
             .rpc();
-      record({ kind: "written-off", market: l.account.pmMarket.toBase58(), sig, text: `wrote off ${fmtUsdc(debt)} mUSDC bad debt on loan ${loan.publicKey.toBase58().slice(0, 8)}` }, log);
+      record({ kind: "written-off", market: l.account.pmMarket.toBase58(), sig, text: `wrote off ${fmtUsdc(debt)} USDC bad debt on loan ${loan.publicKey.toBase58().slice(0, 8)}` }, log);
       recordDecision({
         kind: "write-off",
         subject: loan.publicKey.toBase58(),
-        title: `Wrote off ${fmtUsdc(debt)} mUSDC on loan ${loan.publicKey.toBase58().slice(0, 6)}`,
+        title: `Wrote off ${fmtUsdc(debt)} USDC on loan ${loan.publicKey.toBase58().slice(0, 6)}`,
         inputs: [
-          chain("Debt", fmtUsdc(debt), loan.publicKey.toBase58(), "mUSDC"),
+          chain("Debt", fmtUsdc(debt), loan.publicKey.toBase58(), "USDC"),
           chain("Collateral", fmtUsdc(big(loan.account.collateral)), loan.publicKey.toBase58(), "tokens"),
           chain("Market resolved against the loan side", lost ? "yes" : "no", l.account.pmMarket.toBase58()),
         ],

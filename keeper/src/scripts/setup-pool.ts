@@ -6,7 +6,8 @@
  */
 import { BN } from "@anchor-lang/core";
 import { SystemProgram } from "@solana/web3.js";
-import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
+import assert from "node:assert/strict";
+import { TOKEN_PROGRAM_ID, getMint } from "@solana/spl-token";
 import { cfg, loadKeypair } from "../config";
 import { ata, fmtUsdc, lenderPda, makeCtx, poolPda, vaultPda } from "../rugo";
 import { DEFAULT_RATES, args, ensureFunds } from "./common";
@@ -16,7 +17,11 @@ async function main() {
   const admin = loadKeypair(cfg.adminKeypairPath);
   const oracle = loadKeypair(cfg.keeperKeypairPath).publicKey;
   const ctx = makeCtx(admin);
-  await ensureFunds(ctx, admin.publicKey, 100);
+  assert.equal(await ctx.connection.getGenesisHash(), "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG", "Devnet only");
+  assert.equal((await getMint(ctx.connection, cfg.usdcMint)).decimals, 6, "USDC mint must have 6 decimals");
+  const deposit = Number(a.deposit ?? 500);
+  if (!Number.isFinite(deposit) || deposit < 0) throw new Error("--deposit must be a non-negative USDC amount");
+  await ensureFunds(ctx, admin.publicKey, deposit);
 
   const pool = poolPda();
   const vault = vaultPda(pool);
@@ -34,10 +39,12 @@ async function main() {
       .rpc();
     console.log(`pool created ${pool.toBase58()}  tx ${sig}`);
   } else {
+    const existing = await ctx.program.account.pool.fetch(pool);
+    assert.ok(existing.admin.equals(admin.publicKey), "Existing pool admin does not match ADMIN_KEYPAIR");
+    assert.ok(existing.oracle.equals(oracle), "Existing pool oracle does not match KEEPER_KEYPAIR");
     console.log(`pool exists ${pool.toBase58()}`);
   }
 
-  const deposit = Number(a.deposit ?? 500);
   if (deposit > 0) {
     const sig = await ctx.program.methods
       .deposit(new BN(Math.floor(deposit * 1e6)))
@@ -51,10 +58,10 @@ async function main() {
         systemProgram: SystemProgram.programId,
       })
       .rpc();
-    console.log(`deposited ${deposit} mUSDC  tx ${sig}`);
+    console.log(`deposited ${deposit} USDC  tx ${sig}`);
   }
   const p = await ctx.program.account.pool.fetch(pool);
-  console.log(`pool cash ${fmtUsdc(BigInt(p.cash.toString()))} mUSDC, oracle ${p.oracle.toBase58()}`);
+  console.log(`pool cash ${fmtUsdc(BigInt(p.cash.toString()))} USDC, oracle ${p.oracle.toBase58()}`);
 }
 
 main().catch((e) => {

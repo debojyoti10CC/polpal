@@ -13,9 +13,10 @@ import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { creditInstruction, creditMeta as m, creditPda, CREDIT_PROGRAM, WRAPPER_PROGRAM, LENDING_PROGRAM } from "../prediction-credit";
 import idl from "../idl/rugo.json";
 import type { Rugo } from "../idl/rugo";
+import { cfg } from "../config";
 
 const RPC = "https://api.devnet.solana.com";
-const backing = new PublicKey("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ");
+const backing = cfg.usdcMint;
 const root = resolve(__dirname, "../../..");
 const args = process.argv.slice(2);
 const option = (name: string, fallback?: string) => { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : fallback; };
