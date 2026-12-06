@@ -9,6 +9,7 @@
     <link rel="icon" href="/assets/favicon-64.png" type="image/png" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
     <link rel="stylesheet" href="/assets/site.css" />
+    <link rel="stylesheet" href="/assets/menu.css" />
   </head>
   <body>
     <header class="nav">
@@ -18,8 +19,39 @@
           Rugo Markets
         </a>
         <nav class="nav-links" aria-label="Main">
-          <a href="/docs/" aria-current="page">Docs</a>
-          <a href="/whitepaper.pdf" class="hide-sm">Whitepaper</a>
+          <!-- menu:start -->
+          <div class="mm" data-mm>
+      <button class="mm-trigger" type="button" aria-expanded="false" aria-controls="mm-product">Product <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="mm-panel" id="mm-product">
+        <div class="mm-list">
+          <p class="mm-eyebrow">Use it</p>
+          <a class="mm-item" data-art="borrow" data-app="/#/markets" href="https://app-rugo.djyo.tech/#/markets"><span class="mm-t">Borrow</span><span class="mm-d">Buy YES or NO, then borrow USDC against it.</span><i aria-hidden="true">↗</i></a>
+          <a class="mm-item" data-art="lend" data-app="/#/lend" href="https://app-rugo.djyo.tech/#/lend"><span class="mm-t">Lend</span><span class="mm-d">Supply USDC to the pool. Earn what borrowers pay.</span><i aria-hidden="true">↗</i></a>
+          <hr class="mm-sep" />
+          <p class="mm-eyebrow">Watch it</p>
+          <a class="mm-item" data-art="agent" data-app="/#/agent" href="https://app-rugo.djyo.tech/#/agent"><span class="mm-t">Agent</span><span class="mm-d">Every market opened, priced and resolved, with evidence.</span><i aria-hidden="true">↗</i></a>
+          <a class="mm-item" data-art="activity" data-app="/#/activity" href="https://app-rugo.djyo.tech/#/activity"><span class="mm-t">Activity</span><span class="mm-d">Live borrows, repayments and liquidations.</span><i aria-hidden="true">↗</i></a>
+        </div>
+        <a class="mm-card" data-active="borrow" data-app="/#/markets" href="https://app-rugo.djyo.tech/#/markets" tabindex="-1" aria-hidden="true"><span class="mm-art" data-art="borrow"><svg viewBox="0 0 220 200" aria-hidden="true"><defs><marker id="mh-b" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z" fill="#0b1640"/></marker></defs><path d="M128 34c34 8 54 30 58 62" fill="none" stroke="#0b1640" stroke-width="7" stroke-linecap="round" marker-end="url(#mh-b)"/><path d="M92 168c-36-6-58-28-62-60" fill="none" stroke="#0b1640" stroke-width="7" stroke-linecap="round" marker-end="url(#mh-b)"/><circle cx="78" cy="70" r="50" fill="#fff"/><text x="78" y="81" text-anchor="middle" font-family="Poppins,system-ui,sans-serif" font-size="30" font-weight="700" fill="#0b1640">YES</text><circle cx="146" cy="132" r="50" fill="#9db6ff"/><text x="146" y="142" text-anchor="middle" font-family="Poppins,system-ui,sans-serif" font-size="26" font-weight="700" fill="#0b1640">USDC</text></svg><span class="mm-card-label">Keep the bet · borrow the cash</span></span><span class="mm-art" data-art="lend"><svg viewBox="0 0 220 200" aria-hidden="true"><defs><marker id="mh-l" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z" fill="#0b1640"/></marker></defs><rect x="40" y="110" width="26" height="40" rx="7" fill="#fff"/><rect x="76" y="88" width="26" height="62" rx="7" fill="#fff"/><rect x="112" y="64" width="26" height="86" rx="7" fill="#fff"/><rect x="148" y="38" width="26" height="112" rx="7" fill="#0b1640"/><path d="M40 64 C90 60 130 40 176 22" fill="none" stroke="#0b1640" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12" marker-end="url(#mh-l)"/><rect x="34" y="160" width="152" height="8" rx="4" fill="#fff" opacity=".7"/></svg><span class="mm-card-label">Earn from borrowers</span></span><span class="mm-art" data-art="agent"><svg viewBox="0 0 220 200" aria-hidden="true"><rect x="30" y="24" width="110" height="28" rx="14" fill="#fff"/><text x="85" y="43" text-anchor="middle" font-family="'Geist Mono',ui-monospace,monospace" font-size="12" font-weight="600" fill="#0b1640">scout</text><rect x="80" y="64" width="110" height="28" rx="14" fill="#fff"/><text x="135" y="83" text-anchor="middle" font-family="'Geist Mono',ui-monospace,monospace" font-size="12" font-weight="600" fill="#0b1640">price</text><rect x="30" y="104" width="110" height="28" rx="14" fill="#0b1640"/><text x="85" y="123" text-anchor="middle" font-family="'Geist Mono',ui-monospace,monospace" font-size="12" font-weight="600" fill="#fff">guard</text><rect x="80" y="144" width="110" height="28" rx="14" fill="#fff"/><text x="135" y="163" text-anchor="middle" font-family="'Geist Mono',ui-monospace,monospace" font-size="12" font-weight="600" fill="#0b1640">resolve</text><path d="M85 52v12M135 92v12M85 132v12" stroke="#0b1640" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 7"/></svg><span class="mm-card-label">CoinGecko-driven agent</span></span><span class="mm-art" data-art="activity"><svg viewBox="0 0 220 200" aria-hidden="true"><rect x="78" y="22" width="70" height="22" rx="11" fill="#0b1640"/><rect x="58" y="58" width="122" height="20" rx="10" fill="#fff"/><rect x="40" y="92" width="150" height="20" rx="10" fill="#ff9fb3"/><rect x="84" y="126" width="74" height="20" rx="10" fill="#fff"/><rect x="30" y="160" width="164" height="20" rx="10" fill="#fff"/><path d="M113 46V186" stroke="#0b1640" stroke-width="4" stroke-dasharray="6 6"/></svg><span class="mm-card-label">Live on devnet</span></span></a>
+      </div>
+    </div>
+          <div class="mm" data-mm>
+      <button class="mm-trigger" type="button" aria-expanded="false" aria-controls="mm-res">Resources <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="mm-panel" id="mm-res">
+        <div class="mm-list">
+          <p class="mm-eyebrow">Learn</p>
+          <a class="mm-item" data-art="docs" href="/docs/"><span class="mm-t">Docs</span><span class="mm-d">How Rugo works, with a two-minute devnet demo.</span><i aria-hidden="true">↗</i></a>
+          <a class="mm-item" data-art="diagrams" href="/docs/#overview"><span class="mm-t">Diagrams</span><span class="mm-d">Architecture and every on-chain flow, step by step.</span><i aria-hidden="true">↗</i></a>
+          <a class="mm-item" data-art="whitepaper" href="/whitepaper.pdf"><span class="mm-t">Whitepaper</span><span class="mm-d">Pricing, liquidation and resolution math.</span><i aria-hidden="true">↗</i></a>
+          <hr class="mm-sep" />
+          <p class="mm-eyebrow">Verify</p>
+          <a class="mm-item" data-art="feed" href="https://api-rugo.djyo.tech/agent-feed.json" target="_blank" rel="noopener"><span class="mm-t">Agent feed</span><span class="mm-d">The raw JSON the app reads, with evidence links.</span><i aria-hidden="true">↗</i></a>
+          <a class="mm-item" data-art="contracts" href="/docs/#contracts"><span class="mm-t">Contracts</span><span class="mm-d">Program addresses on Solana devnet.</span><i aria-hidden="true">↗</i></a>
+        </div>
+        <a class="mm-card" data-active="docs" href="/docs/" tabindex="-1" aria-hidden="true"><span class="mm-art" data-art="docs"><svg viewBox="0 0 220 200" aria-hidden="true"><rect x="58" y="22" width="104" height="140" rx="12" fill="#fff"/><path d="M134 22h16a12 12 0 0 1 12 12v16z" fill="#c9d6ff"/><rect x="74" y="50" width="72" height="7" rx="3.5" fill="#0b1640"/><rect x="74" y="68" width="56" height="7" rx="3.5" fill="#b8c3dd"/><rect x="74" y="86" width="64" height="7" rx="3.5" fill="#b8c3dd"/><rect x="74" y="104" width="40" height="7" rx="3.5" fill="#b8c3dd"/><rect x="74" y="122" width="60" height="7" rx="3.5" fill="#b8c3dd"/><circle cx="160" cy="156" r="26" fill="#0b1640"/><path d="M149 156l8 8 14-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="mm-card-label">Two-minute demo</span></span><span class="mm-art" data-art="diagrams"><svg viewBox="0 0 220 200" aria-hidden="true"><defs><marker id="mh-d" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z" fill="#0b1640"/></marker></defs><rect x="20" y="30" width="70" height="44" rx="10" fill="#fff"/><rect x="130" y="30" width="70" height="44" rx="10" fill="#0b1640"/><rect x="75" y="128" width="70" height="44" rx="10" fill="#fff"/><path d="M92 52h30" stroke="#0b1640" stroke-width="5" stroke-linecap="round" marker-end="url(#mh-d)"/><path d="M165 78c0 34-14 50-14 50" fill="none" stroke="#0b1640" stroke-width="5" stroke-linecap="round" marker-end="url(#mh-d)"/><path d="M71 150c-30 0-40-30-40-60" fill="none" stroke="#0b1640" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9" marker-end="url(#mh-d)"/></svg><span class="mm-card-label">Every flow, drawn</span></span><span class="mm-art" data-art="whitepaper"><svg viewBox="0 0 220 200" aria-hidden="true"><rect x="28" y="40" width="164" height="120" rx="16" fill="#fff"/><text x="110" y="96" text-anchor="middle" font-family="Poppins,system-ui,sans-serif" font-size="40" font-weight="700" fill="#0b1640">Φ(d)</text><text x="110" y="128" text-anchor="middle" font-family="'Geist Mono',ui-monospace,monospace" font-size="12" fill="#5b6688">ln(S/K) − σ²T/2</text><rect x="64" y="136" width="92" height="3" rx="1.5" fill="#5b6688"/><text x="110" y="153" text-anchor="middle" font-family="'Geist Mono',ui-monospace,monospace" font-size="12" fill="#5b6688">σ√T</text></svg><span class="mm-card-label">The math</span></span><span class="mm-art" data-art="feed"><svg viewBox="0 0 220 200" aria-hidden="true"><text x="34" y="132" font-family="'Geist Mono',ui-monospace,monospace" font-size="96" font-weight="700" fill="#0b1640">{</text><text x="150" y="132" font-family="'Geist Mono',ui-monospace,monospace" font-size="96" font-weight="700" fill="#0b1640">}</text><rect x="82" y="64" width="56" height="9" rx="4.5" fill="#fff"/><rect x="90" y="84" width="40" height="9" rx="4.5" fill="#fff"/><rect x="82" y="104" width="50" height="9" rx="4.5" fill="#fff"/><rect x="90" y="124" width="30" height="9" rx="4.5" fill="#fff"/></svg><span class="mm-card-label">Verify it yourself</span></span><span class="mm-art" data-art="contracts"><svg viewBox="0 0 220 200" aria-hidden="true"><rect x="10" y="14" width="180" height="36" rx="18" fill="#fff"/><text x="100" y="38" text-anchor="middle" font-family="'Geist Mono',ui-monospace,monospace" font-size="16" font-weight="600" fill="#0b1640">5ek6…uJcj</text><rect x="30" y="60" width="180" height="36" rx="18" fill="#0b1640"/><text x="120" y="84" text-anchor="middle" font-family="'Geist Mono',ui-monospace,monospace" font-size="16" font-weight="600" fill="#fff">Cqoq…biAB</text><rect x="10" y="106" width="180" height="36" rx="18" fill="#fff"/><text x="100" y="130" text-anchor="middle" font-family="'Geist Mono',ui-monospace,monospace" font-size="16" font-weight="600" fill="#0b1640">EnF4…HhBB</text><rect x="30" y="152" width="180" height="36" rx="18" fill="#fff"/><text x="120" y="176" text-anchor="middle" font-family="'Geist Mono',ui-monospace,monospace" font-size="16" font-weight="600" fill="#0b1640">GV1F…wN16y</text></svg><span class="mm-card-label">Solana devnet</span></span></a>
+      </div>
+    </div>
+          <!-- menu:end -->
         </nav>
         <a class="btn primary sm" data-app="" href="https://app-rugo.djyo.tech">Launch app</a>
       </div>
@@ -62,6 +94,10 @@
             <tr><td>Web app</td><td>Markets, borrowing, lending, portfolio, activity and the agent's decision trail.</td></tr>
           </tbody>
         </table>
+        <figure class="diagram">
+          <a href="/docs/diagrams/architecture.svg" target="_blank" rel="noopener"><img src="/docs/diagrams/architecture.svg" alt="System overview: user, web app, agent API, the four devnet programs, the market agent and CoinGecko." loading="lazy" /></a>
+          <figcaption>How the parts connect. The agent is the only component that talks to CoinGecko; the browser never sees the API key.</figcaption>
+        </figure>
 
         <h2 id="demo">Devnet demo</h2>
         <p>The whole loop takes about two minutes. No real funds are involved.</p>
@@ -102,12 +138,20 @@
           <li>Max LTV ramps down to zero before the borrow cutoff. Inside the final close buffer, any open loan can be closed.</li>
           <li>You can repay in part or in full at any time. Full repayment unlocks all collateral.</li>
         </ul>
+        <figure class="diagram">
+          <a href="/docs/diagrams/borrow.svg" target="_blank" rel="noopener"><img src="/docs/diagrams/borrow.svg" alt="Sequence: buy YES, deposit collateral, agent pushes prices, borrow with checks, repay and withdraw." loading="lazy" /></a>
+          <figcaption>Borrow and repay. Step 6 is where the program refuses stale prices, a divergence, or a loan above max LTV.</figcaption>
+        </figure>
 
         <h2 id="pricing">Collateral pricing</h2>
         <p>Outcome tokens are worth 0 or 1 at resolution, so the program values them conservatively:</p>
         <pre><code>YES price = min(pool spot, EMA, fair)
 NO price  = 1 − max(pool spot, EMA, fair)
 fair      = Φ((ln(S/K) − σ²T/2) / (σ√T))</code></pre>
+        <figure class="diagram">
+          <a href="/docs/diagrams/pricing.svg" target="_blank" rel="noopener"><img src="/docs/diagrams/pricing.svg" alt="Pool spot, EMA and fair value feed the collateral price, which drives the divergence guard and the borrow limit." loading="lazy" /></a>
+          <figcaption>Three prices go in; the most conservative one values the collateral.</figcaption>
+        </figure>
         <p>
           <code>S</code> is the CoinGecko spot price, <code>K</code> the strike, <code>σ</code> the 30-day annualized
           volatility and <code>T</code> the time to expiry. The agent pushes the pool price and fair value on-chain every
@@ -126,6 +170,10 @@ fair      = Φ((ln(S/K) − σ²T/2) / (σ√T))</code></pre>
           <li>The agent liquidates atomically: it seizes the collateral and sells it on pm-AMM in the same transaction, so it never holds inventory.</li>
           <li>If a loan's side loses at resolution, its remaining debt is written off and lenders absorb the loss.</li>
         </ul>
+        <figure class="diagram">
+          <a href="/docs/diagrams/liquidation.svg" target="_blank" rel="noopener"><img src="/docs/diagrams/liquidation.svg" alt="Sequence: agent liquidates, repays debt, receives collateral plus bonus and sells it on pm-AMM in the same transaction." loading="lazy" /></a>
+          <figcaption>Liquidation is one transaction: seize and sell together, so the agent never carries inventory.</figcaption>
+        </figure>
 
         <h2 id="lend">Lending</h2>
         <p>
@@ -151,6 +199,10 @@ fair      = Φ((ln(S/K) − σ²T/2) / (σ√T))</code></pre>
           the CoinGecko data, hash it and check it against the on-chain memo. The CoinGecko API key stays on the server and
           never reaches the browser.
         </p>
+        <figure class="diagram">
+          <a href="/docs/diagrams/resolution.svg" target="_blank" rel="noopener"><img src="/docs/diagrams/resolution.svg" alt="Sequence: agent reads CoinGecko after expiry, hashes the evidence, resolves pm-AMM with the hash in a memo, then writes off losing loans." loading="lazy" /></a>
+          <figcaption>Resolution. Anyone can download the evidence, hash it and compare it with the on-chain memo.</figcaption>
+        </figure>
 
         <h2 id="credit">Restricted credit</h2>
         <p>
@@ -158,6 +210,10 @@ fair      = Φ((ln(S/K) − σ²T/2) / (σ√T))</code></pre>
           YES/NO tokens in the same market. Sales repay debt first. After resolution anyone can settle the position; profits
           are released only once debt is zero. This keeps borrowed money inside the market it was lent against.
         </p>
+        <figure class="diagram">
+          <a href="/docs/diagrams/credit.svg" target="_blank" rel="noopener"><img src="/docs/diagrams/credit.svg" alt="Sequence: open position, lock collateral, borrow restricted credit, trade inside escrow, repay and withdraw." loading="lazy" /></a>
+          <figcaption>Restricted credit. Borrowed funds only move between the escrow and this one market.</figcaption>
+        </figure>
 
         <h2 id="contracts">Contracts (devnet)</h2>
         <table>
@@ -209,5 +265,6 @@ wsl -d Ubuntu-24.04 -- bash scripts/wsl-deploy.sh       # upgrade on devnet</cod
       </div>
     </footer>
     <script src="/assets/links.js"></script>
+    <script src="/assets/menu.js"></script>
   </body>
 </html>

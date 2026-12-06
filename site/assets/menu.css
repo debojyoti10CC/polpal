@@ -1,0 +1,269 @@
+/* Mega-menu dropdowns (landing + docs headers). */
+.mm {
+  position: relative;
+}
+.mm-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.mm-trigger:hover,
+.mm-trigger[aria-expanded="true"] {
+  background: rgba(77, 124, 254, 0.14);
+  color: #fff;
+}
+.mm-trigger svg {
+  width: 10px;
+  height: 10px;
+  transition: transform 0.2s;
+}
+.mm-trigger[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.mm-panel {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 50%;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 14px;
+  width: min(760px, calc(100vw - 32px));
+  padding: 14px;
+  border: 1px solid #23262e;
+  border-radius: 20px;
+  background: #0d0e12;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -6px);
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
+}
+.mm.is-open .mm-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+/* The second menu opens right-aligned so it never overflows the viewport. */
+.mm + .mm .mm-panel {
+  left: auto;
+  right: -60px;
+  transform: translateY(-6px);
+}
+.mm.is-open + .mm .mm-panel,
+.mm + .mm.is-open .mm-panel {
+  transform: translateY(0);
+}
+.mm + .mm:not(.is-open) .mm-panel {
+  transform: translateY(-6px);
+}
+/* Invisible bridge so the pointer can travel from trigger to panel. */
+.mm-panel::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -16px;
+  height: 16px;
+}
+
+.mm-list {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 4px;
+}
+.mm-eyebrow {
+  margin: 8px 14px 6px;
+  color: #7d838f;
+  font: 500 11px/1 "Geist Mono", ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.mm-sep {
+  height: 1px;
+  margin: 8px 10px;
+  border: 0;
+  background: #1f2229;
+}
+.mm .mm-item {
+  position: relative;
+  display: block;
+  padding: 10px 40px 10px 14px;
+  border-radius: 12px;
+  color: #f2f4f8 !important;
+  text-decoration: none;
+  background: transparent !important;
+  transition: background 0.12s;
+}
+.mm .mm-item:hover,
+.mm .mm-item:focus-visible,
+.mm .mm-item.is-active {
+  background: #171b26 !important;
+}
+.mm .mm-item.is-active i {
+  color: #8fb0ff;
+}
+.mm-t {
+  display: block;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.mm-d {
+  display: block;
+  margin-top: 3px;
+  color: #9097a3;
+  font-size: 13.5px;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.mm-item i {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  color: #5d636e;
+  font-style: normal;
+  font-size: 12px;
+  transition: color 0.12s, transform 0.12s;
+}
+.mm-item:hover i {
+  color: #8fb0ff;
+  transform: translate(2px, -2px);
+}
+
+.mm .mm-card {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  min-height: 300px;
+  border-radius: 16px;
+  background-color: #3f6cf5;
+  background-image: radial-gradient(circle at 18% 10%, rgba(255, 255, 255, 0.28), transparent 45%);
+  color: #fff;
+  text-decoration: none;
+}
+.mm-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1.4px);
+  background-size: 9px 9px;
+  mask-image: linear-gradient(135deg, transparent 30%, #000 100%);
+  -webkit-mask-image: linear-gradient(135deg, transparent 30%, #000 100%);
+}
+.mm-card::after {
+  content: "";
+  position: absolute;
+  right: -60px;
+  bottom: -60px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+}
+.mm .mm-card {
+  transition: background-color 0.25s ease;
+}
+.mm-art {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: scale(0.94) translateY(6px);
+  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mm-art svg {
+  width: 78%;
+  height: auto;
+}
+.mm-card[data-active="borrow"] .mm-art[data-art="borrow"],
+.mm-card[data-active="lend"] .mm-art[data-art="lend"],
+.mm-card[data-active="agent"] .mm-art[data-art="agent"],
+.mm-card[data-active="activity"] .mm-art[data-art="activity"],
+.mm-card[data-active="docs"] .mm-art[data-art="docs"],
+.mm-card[data-active="diagrams"] .mm-art[data-art="diagrams"],
+.mm-card[data-active="whitepaper"] .mm-art[data-art="whitepaper"],
+.mm-card[data-active="feed"] .mm-art[data-art="feed"],
+.mm-card[data-active="contracts"] .mm-art[data-art="contracts"] {
+  opacity: 1;
+  transform: none;
+}
+/* One colour per item, like a product shelf. */
+.mm .mm-card[data-active="borrow"],
+.mm .mm-card[data-active="docs"] { background-color: #3f6cf5; }
+.mm .mm-card[data-active="lend"] { background-color: #19a974; }
+.mm .mm-card[data-active="agent"] { background-color: #f0a33a; }
+.mm .mm-card[data-active="activity"] { background-color: #f0718b; }
+.mm .mm-card[data-active="diagrams"] { background-color: #7c5cff; }
+.mm .mm-card[data-active="whitepaper"] { background-color: #14a8b8; }
+.mm .mm-card[data-active="feed"] { background-color: #ff8a4c; }
+.mm .mm-card[data-active="contracts"] { background-color: #6a7896; }
+.mm-card-label {
+  position: absolute;
+  color: #0b1640;
+  left: 16px;
+  bottom: 14px;
+  z-index: 1;
+  font: 500 11px/1 "Geist Mono", ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+@media (max-width: 860px) {
+  .mm {
+    width: 100%;
+  }
+  .mm-trigger {
+    padding: 0;
+  }
+  .mm-trigger:hover,
+  .mm-trigger[aria-expanded="true"] {
+    background: transparent;
+  }
+  .mm-panel {
+    position: static;
+    display: none;
+    width: 100%;
+    margin-top: 10px;
+    padding: 6px;
+    grid-template-columns: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+  .mm.is-open .mm-panel {
+    display: grid;
+    transform: none;
+  }
+  .mm .mm-card {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-panel,
+  .mm-trigger svg,
+  .mm-item i {
+    transition: none;
+  }
+}
+
+/* Wide decorative rows (logo marquee) must never scroll the page sideways. */
+html,
+body {
+  overflow-x: clip;
+}

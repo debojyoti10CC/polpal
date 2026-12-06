@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600" role="img" aria-label="System overview">
+<title>System overview</title>
+<defs>
+<marker id="a-brand" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4d7cfe"/></marker>
+<marker id="a-yes" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#34d399"/></marker>
+<marker id="a-no" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fb7185"/></marker>
+<marker id="a-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fbbf24"/></marker>
+<marker id="a-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6f6f75"/></marker>
+<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" fill="#ffffff" opacity="0.05"/></pattern>
+</defs>
+<rect width="1000" height="600" rx="16" fill="#0b0b0d"/>
+<rect width="1000" height="600" rx="16" fill="url(#dots)"/>
+<rect x="0.5" y="0.5" width="999" height="599" rx="15.5" fill="none" stroke="#2a2a2f"/>
+<text x="28" y="40" text-anchor="start" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" fill="#e6e6e8" opacity="1">System overview</text>
+<rect x="40" y="80" width="230" height="120" rx="12" fill="#141416" stroke="#6f6f75" stroke-opacity="0.55"/>
+<rect x="40" y="80" width="230" height="4" rx="2" fill="#6f6f75" opacity="0.8"/>
+<text x="56" y="108" text-anchor="start" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#e6e6e8" opacity="1">User</text>
+<text x="56" y="126" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="10.5" font-weight="400" fill="#6f6f75" opacity="1">browser · devnet</text>
+<text x="56" y="152" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· Privy: email / Google / X</text>
+<text x="56" y="170" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· or Phantom, OKX, …</text>
+<rect x="385" y="80" width="230" height="120" rx="12" fill="#141416" stroke="#4d7cfe" stroke-opacity="0.55"/>
+<rect x="385" y="80" width="230" height="4" rx="2" fill="#4d7cfe" opacity="0.8"/>
+<text x="401" y="108" text-anchor="start" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#e6e6e8" opacity="1">Web app</text>
+<text x="401" y="126" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="10.5" font-weight="400" fill="#6f6f75" opacity="1">app-rugo.djyo.tech</text>
+<text x="401" y="152" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· markets · borrow · lend</text>
+<text x="401" y="170" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· credit · agent trail</text>
+<rect x="730" y="80" width="230" height="120" rx="12" fill="#141416" stroke="#fbbf24" stroke-opacity="0.55"/>
+<rect x="730" y="80" width="230" height="4" rx="2" fill="#fbbf24" opacity="0.8"/>
+<text x="746" y="108" text-anchor="start" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#e6e6e8" opacity="1">Agent API</text>
+<text x="746" y="126" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="10.5" font-weight="400" fill="#6f6f75" opacity="1">api-rugo.djyo.tech</text>
+<text x="746" y="152" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· /agent-feed.json</text>
+<text x="746" y="170" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· /evidence/&lt;market&gt;.json</text>
+<rect x="40" y="270" width="720" height="290" rx="14" fill="#4d7cfe" fill-opacity="0.04" stroke="#4d7cfe" stroke-opacity="0.35" stroke-dasharray="6 5"/>
+<text x="58" y="294" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11" font-weight="600" fill="#4d7cfe" opacity="1">SOLANA DEVNET</text>
+<rect x="60" y="310" width="210" height="150" rx="12" fill="#141416" stroke="#4d7cfe" stroke-opacity="0.55"/>
+<rect x="60" y="310" width="210" height="4" rx="2" fill="#4d7cfe" opacity="0.8"/>
+<text x="76" y="338" text-anchor="start" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#e6e6e8" opacity="1">rugo</text>
+<text x="76" y="356" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="10.5" font-weight="400" fill="#6f6f75" opacity="1">lending pool</text>
+<text x="76" y="382" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· deposit / withdraw</text>
+<text x="76" y="400" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· borrow / repay</text>
+<text x="76" y="418" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· push_price</text>
+<text x="76" y="436" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· liquidate</text>
+<rect x="290" y="310" width="210" height="150" rx="12" fill="#141416" stroke="#34d399" stroke-opacity="0.55"/>
+<rect x="290" y="310" width="210" height="4" rx="2" fill="#34d399" opacity="0.8"/>
+<text x="306" y="338" text-anchor="start" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#e6e6e8" opacity="1">pm-AMM</text>
+<text x="306" y="356" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="10.5" font-weight="400" fill="#6f6f75" opacity="1">prediction market</text>
+<text x="306" y="382" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· YES / NO tokens</text>
+<text x="306" y="400" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· swap</text>
+<text x="306" y="418" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· resolve_market</text>
+<rect x="520" y="310" width="220" height="150" rx="12" fill="#141416" stroke="#fb7185" stroke-opacity="0.55"/>
+<rect x="520" y="310" width="220" height="4" rx="2" fill="#fb7185" opacity="0.8"/>
+<text x="536" y="338" text-anchor="start" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#e6e6e8" opacity="1">prediction-credit</text>
+<text x="536" y="356" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="10.5" font-weight="400" fill="#6f6f75" opacity="1">restricted credit</text>
+<text x="536" y="382" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· open_position</text>
+<text x="536" y="400" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· borrow_credit · trade</text>
+<text x="536" y="418" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· settle · withdraw</text>
+<rect x="60" y="478" width="680" height="64" rx="12" fill="#141416" stroke="#2a2a2f"/>
+<text x="78" y="504" text-anchor="start" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#e6e6e8" opacity="1">restricted-usdc</text>
+<text x="78" y="524" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#6f6f75" opacity="1">wraps mUSDC so borrowed credit can only buy YES/NO inside one market</text>
+<rect x="800" y="310" width="160" height="150" rx="12" fill="#141416" stroke="#fbbf24" stroke-opacity="0.55"/>
+<rect x="800" y="310" width="160" height="4" rx="2" fill="#fbbf24" opacity="0.8"/>
+<text x="816" y="338" text-anchor="start" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#e6e6e8" opacity="1">Market agent</text>
+<text x="816" y="356" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="10.5" font-weight="400" fill="#6f6f75" opacity="1">keeper process</text>
+<text x="816" y="382" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· scout · price</text>
+<text x="816" y="400" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· guard · liquidate</text>
+<text x="816" y="418" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11.5" font-weight="400" fill="#a9a9ae" opacity="1">· resolve</text>
+<rect x="800" y="478" width="160" height="64" rx="12" fill="#141416" stroke="#6f6f75" stroke-opacity="0.55"/>
+<rect x="800" y="478" width="160" height="4" rx="2" fill="#6f6f75" opacity="0.8"/>
+<text x="816" y="506" text-anchor="start" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#e6e6e8" opacity="1">CoinGecko</text>
+<text x="816" y="524" text-anchor="start" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="10.5" font-weight="400" fill="#6f6f75" opacity="1">spot · 30d vol</text>
+<path d="M270,140 L381,140" stroke="#6f6f75" stroke-width="1.6" fill="none" marker-end="url(#a-muted)"/>
+<rect x="295.05" y="119.0" width="60.9" height="19" rx="5" fill="#0b0b0d" opacity="0.92"/>
+<text x="325.5" y="132.0" text-anchor="middle" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#a9a9ae" opacity="1">sign tx</text>
+<path d="M500,200 L500,306" stroke="#4d7cfe" stroke-width="1.6" fill="none" marker-end="url(#a-brand)"/>
+<rect x="452.8" y="237" width="94.4" height="19" rx="5" fill="#0b0b0d" opacity="0.92"/>
+<text x="500" y="250" text-anchor="middle" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#a9a9ae" opacity="1">transactions</text>
+<path d="M726,140 L619,140" stroke="#fbbf24" stroke-width="1.6" fill="none" stroke-dasharray="5 4" marker-end="url(#a-warn)"/>
+<rect x="652.1" y="119.0" width="40.8" height="19" rx="5" fill="#0b0b0d" opacity="0.92"/>
+<text x="672.5" y="132.0" text-anchor="middle" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#a9a9ae" opacity="1">feed</text>
+<path d="M880,306 L880,204" stroke="#fbbf24" stroke-width="1.6" fill="none" marker-end="url(#a-warn)"/>
+<rect x="836.15" y="245" width="87.7" height="19" rx="5" fill="#0b0b0d" opacity="0.92"/>
+<text x="880" y="258" text-anchor="middle" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="11" font-weight="400" fill="#a9a9ae" opacity="1">writes feed</text>
+<path d="M880,476 L880,464" stroke="#6f6f75" stroke-width="1.6" fill="none" marker-end="url(#a-muted)"/>
+<path d="M796,385 L744,385" stroke="#fbbf24" stroke-width="1.6" fill="none" marker-end="url(#a-warn)"/>
+<text x="770" y="410" text-anchor="middle" font-family="'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace" font-size="10" font-weight="400" fill="#6f6f75" opacity="1">push</text>
+</svg>

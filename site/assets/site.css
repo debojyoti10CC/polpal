@@ -467,3 +467,24 @@ footer a:hover {
     transition: none;
   }
 }
+
+/* diagrams */
+.diagram {
+  margin: 28px 0;
+}
+.diagram a {
+  display: block;
+  overflow-x: auto;
+  border-radius: 16px;
+}
+.diagram img {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+}
+.diagram figcaption {
+  margin-top: 10px;
+  color: var(--text-3);
+  font-size: 13px;
+}
