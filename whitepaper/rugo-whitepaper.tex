@@ -397,7 +397,7 @@ and the distance $d = |S - S^{*}|/S$ in the adverse direction. $\Phi^{-1}$ uses 
 \subsection{Settle: resolution with evidence}
 After the end time, the agent asks \code{/coins/\{id\}/market\_chart/range} for 5-minute prices around expiry and takes the first point at or after $T$. If the price is above $K$, the market resolves YES, otherwise NO. The agent writes an evidence file (asset, strike, end time, the full CoinGecko response, the chosen point, and the request's endpoint, parameters and fetch time), computes its SHA-256 hash, and sends the resolution with a Memo instruction
 \begin{center}
-\code{polylend-agent resolve <market> YES|NO sha256:<hash>}
+\code{rugo-agent resolve <market> YES|NO sha256:<hash>}
 \end{center}
 in the same transaction. Anyone can fetch the evidence file, hash it, and compare it with the memo on the explorer. If no data point exists yet, the agent waits and records a \emph{delayed} event instead of guessing.
 

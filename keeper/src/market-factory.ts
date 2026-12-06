@@ -1,5 +1,5 @@
 /**
- * Create a CoinGecko-priced market on pm-AMM and list it on PolyLend.
+ * Create a CoinGecko-priced market on pm-AMM and list it on Rugo Markets.
  * Shared by the create:market script and the agent's scout.
  */
 import { PublicKey, SystemProgram } from "@solana/web3.js";
@@ -7,7 +7,7 @@ import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { saveMarketMeta, type MarketMeta } from "./config";
 import { getSigma, getUsdPrice } from "./coingecko";
 import { fairPrice, strikeForTarget } from "./fair-price";
-import { collateralVaultPda, listedMarketPda, poolPda, type Ctx } from "./polylend";
+import { collateralVaultPda, listedMarketPda, poolPda, type Ctx } from "./rugo";
 import { riskParamsFor } from "./scripts/common";
 import type { Tier } from "./research";
 
@@ -68,7 +68,7 @@ export async function createAndListMarket(ctx: Ctx, o: CreateMarketOpts, log: (.
   };
   saveMarketMeta(meta);
 
-  // 3. List it on PolyLend.
+  // 3. List it on Rugo Markets.
   const pool = poolPda();
   const listed = listedMarketPda(pool, pmMarket);
   const sig = await ctx.program.methods

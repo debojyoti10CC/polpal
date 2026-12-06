@@ -22,7 +22,7 @@ import {
   paramsView,
   poolPda,
   tokenBalance,
-} from "../polylend";
+} from "../rugo";
 import { SIDE_NO, SIDE_YES, loanHealth } from "../risk";
 import { args, ensureFunds } from "./common";
 

@@ -1,5 +1,5 @@
 # Fly.io: fly launch --no-deploy --copy-config, then see README "Host the keeper".
-app = "polylend-keeper"
+app = "rugo-keeper"
 primary_region = "iad"
 
 [build]

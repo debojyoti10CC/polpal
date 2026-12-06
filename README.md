@@ -1,8 +1,8 @@
 # Rugo Markets
 
-Borrow USDC against prediction-market positions on Solana. Rugo Markets is the app; PolyLend is its on-chain lending program. Markets are created, priced and resolved by an agent that uses CoinGecko data.
+Borrow USDC against prediction-market positions on Solana. The on-chain lending program is `rugo`. Markets are created, priced and resolved by an agent that uses CoinGecko data.
 
-- **PolyLend** is an Anchor program. It is a USDC lending pool that accepts pm-AMM YES/NO outcome tokens as collateral, with Aave-style liquidation.
+- **Rugo Markets** is an Anchor program. It is a USDC lending pool that accepts pm-AMM YES/NO outcome tokens as collateral, with Aave-style liquidation.
 - **Market Agent** (keeper) creates CoinGecko-priced markets on pm-AMM. It pushes the pool price and the fair value on-chain, and liquidates unhealthy loans atomically with a pm-AMM sell.
 - **Web app** (`app/`) has a landing page with a guided onboarding checklist, per-market price charts (pool vs CoinGecko fair value), a guided three-step borrow flow, lending, portfolio, activity and the agent feed. UI type is Geist and Geist Mono.
 
@@ -12,13 +12,13 @@ See `docs/PRD.md` for the full design.
 
 The market **Credit** tab and restricted portfolio view are wired to the new collateral → restricted credit → escrow trade → repayment → settlement/withdrawal loop. Existing loans remain under **Legacy repay**. New credit stays disabled until the devnet adapter is deployed and initialized; mUSDC is unchanged. Local full-loop integration tests and connected-browser smoke checks passed.
 
-Deployment requires the existing PolyLend upgrade-authority wallet and pool-admin wallet, which are not available in this checkout. See [`programs/prediction-credit/README.md`](programs/prediction-credit/README.md) for safety limits, tests, and the guarded deployment command.
+Deployment requires the existing Rugo Markets upgrade-authority wallet and pool-admin wallet, which are not available in this checkout. See [`programs/prediction-credit/README.md`](programs/prediction-credit/README.md) for safety limits, tests, and the guarded deployment command.
 
 ## Live on devnet
 
 | What | Address |
 |---|---|
-| PolyLend program | `5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj` |
+| Rugo Markets program | `5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj` |
 | USDC pool | `Akpwy6e4Vz8Z2f5AV1BhnkczbKAiYe5o32jusHiMyV5D` |
 | pm-AMM program | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` |
 | mUSDC mint | `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ` |
@@ -41,7 +41,7 @@ The full loop has been verified on devnet: borrow, then a price crash, then a ke
 - **Scout** keeps `AGENT_TARGET_LIVE` markets open (default 3). It runs every `AGENT_SCOUT_SECS` (default 600).
   - It picks the first asset in `AGENT_COINS` that has no live market. The default list is SOL, BTC, ETH, JUP and BONK.
   - It sets the strike so the opening fair price is about 50%.
-  - It creates the pm-AMM market with `AGENT_LIQUIDITY` mUSDC (default 200), for `AGENT_HOURS` (default 24), and lists it on PolyLend.
+  - It creates the pm-AMM market with `AGENT_LIQUIDITY` mUSDC (default 200), for `AGENT_HOURS` (default 24), and lists it on Rugo Markets.
   - Set `AGENT_TARGET_LIVE=0` to disable.
 - **Resolve** settles each expired market.
   - The first CoinGecko `/coins/{id}/market_chart/range` point at or after `end_ts` decides the outcome: YES if price > strike.
@@ -121,7 +121,7 @@ npm run build      # static build in app/dist
 - **RPC:** the public devnet RPC rate-limits hard. Set `VITE_RPC_URL` in `app/.env` to a Helius devnet URL. Use a domain-restricted key, because `VITE_*` values ship to the browser.
 - **CoinGecko key:** stays server-side in `keeper/.env`. The app only reads on-chain prices and the keeper's public feed, which contains no secrets.
 
-### Program (`programs/polylend/`)
+### Program (`programs/rugo/`)
 
 ```bash
 wsl -d Ubuntu-24.04 -- bash scripts/wsl-build.sh test   # unit tests + SBPF v3 build, copies IDL to keeper

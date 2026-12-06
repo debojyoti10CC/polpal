@@ -8,12 +8,12 @@ Program: `BZFi63oBcx3tN9aSWWAVyF6zAYNC3XWxYtCaugeZ9uFc`
 
 1. Pool admin `initialize`s the adapter and wrapper. A program-signing PDA controls redemption, not an admin wallet.
 2. Borrower `open_position`s an isolated position for one listed market and collateral side. A trader PDA owns its loan, frozen credit and escrow. The borrower is its beneficial owner.
-3. `deposit_collateral` locks the borrower's existing YES/NO tokens in PolyLend through CPI. This is collateralized lending, not unsecured portfolio scoring.
-4. `borrow_credit` borrows and wraps atomically. PolyLend enforces LTV, oracle freshness, cutoff, pause, liquidity and debt ceiling. No spendable backing reaches the wallet.
+3. `deposit_collateral` locks the borrower's existing YES/NO tokens in Rugo Markets through CPI. This is collateralized lending, not unsecured portfolio scoring.
+4. `borrow_credit` borrows and wraps atomically. Rugo Markets enforces LTV, oracle freshness, cutoff, pause, liquidity and debt ceiling. No spendable backing reaches the wallet.
 5. `trade` buys YES/NO only in that listed market. Purchased tokens stay in PDA escrow. Sells immediately repay debt first; any excess becomes restricted credit. Positive minimum output is mandatory.
 6. `repay_credit` repays using unused credit. `repay_wallet` covers debt/interest/losses from the borrower's wallet (use u64::MAX for full repayment).
 7. **Before settlement:** once actual debt is zero, owner-signed `withdraw` returns original collateral, acquired positions, backing/profit and available escrow rent. It permanently closes this position.
-8. **After market resolution:** anyone may call `settle`, without borrower cooperation. Remaining credit repays debt. PolyLend's new `settle_resolved_loan` moves the loan's remaining original collateral into the same outcome escrow, claims all winning/losing positions through real pm-AMM, and repays debt from payouts before retaining surplus. The adapter sweeps any additional backing toward debt, rewraps surplus, and marks settlement complete.
+8. **After market resolution:** anyone may call `settle`, without borrower cooperation. Remaining credit repays debt. Rugo Markets' new `settle_resolved_loan` moves the loan's remaining original collateral into the same outcome escrow, claims all winning/losing positions through real pm-AMM, and repays debt from payouts before retaining surplus. The adapter sweeps any additional backing toward debt, rewraps surplus, and marks settlement complete.
 9. **Solvent settlement:** owner-signed `withdraw` releases remaining profits only when actual debt is zero. If payouts were insufficient, the borrower may repay the remainder from their wallet first.
 10. **Genuine loss:** only the pool admin may `finalize_loss`, after settlement, with zero original collateral, zero credit, zero escrow backing and no outcome balances. It writes off only the residual debt and permanently marks the position defaulted/closed. No borrower signature is needed and no profit is released. Lenders absorb that actual residual loss.
 
@@ -21,17 +21,17 @@ Program: `BZFi63oBcx3tN9aSWWAVyF6zAYNC3XWxYtCaugeZ9uFc`
 
 ## Write-off safety
 
-PolyLend's existing `write_off_bad_debt` now requires the controlling owner's signature for **all off-curve/PDA-owned loans**, in addition to pool-admin authorization. Ordinary wallet-owned loans retain their existing admin write-off flow. The keeper skips automatic PDA write-offs.
+Rugo Markets' existing `write_off_bad_debt` now requires the controlling owner's signature for **all off-curve/PDA-owned loans**, in addition to pool-admin authorization. Ordinary wallet-owned loans retain their existing admin write-off flow. The keeper skips automatic PDA write-offs.
 
 The adapter grants PDA consent only inside `finalize_loss`, after complete recovery. Thus an admin cannot erase a loan against losing original collateral while letting valuable purchased positions escape unpaid. Liquidation repayments still legitimately reduce debt; the original loan is authoritative rather than an inaccurate duplicate principal ledger.
 
-Both PolyLend and the adapter must be deployed together for this guarantee. No existing Pool/Loan layouts were changed. Adapter Position layout added lifecycle flags; recreate prior local prototype positions rather than using old serialized accounts. Updated PolyLend and adapter IDLs are in `keeper/src/idl`; the app's PolyLend IDL is synchronized.
+Both Rugo Markets and the adapter must be deployed together for this guarantee. No existing Pool/Loan layouts were changed. Adapter Position layout added lifecycle flags; recreate prior local prototype positions rather than using old serialized accounts. Updated Rugo Markets and adapter IDLs are in `keeper/src/idl`; the app's Rugo Markets IDL is synchronized.
 
 ## Tests
 
 ```sh
 cargo check -p prediction-credit
-cargo test -p polylend
+cargo test -p rugo
 (cd keeper && npm run typecheck && npm test)
 # From repo root, port 18999 free, local CLI wallet installed:
 bash scripts/test-prediction-credit.sh
@@ -62,12 +62,12 @@ npx tsx src/scripts/deploy-restricted-credit.ts \
 # Add --execute only after preflight succeeds to deploy and initialize.
 ```
 
-Preflight checks the actual existing lending upgrade authority, actual pool admin, program keypair addresses, funding, and wrapper initialization conflicts before any transaction. The upgrade-authority and admin wallets may be different. New program keys default to local `~/.config/solana/polpal-restricted-usdc.json` and `polpal-prediction-credit.json` (not committed). Deployment upgrades PolyLend first, then deploys wrapper/adapter, then initializes through the pool admin.
+Preflight checks the actual existing lending upgrade authority, actual pool admin, program keypair addresses, funding, and wrapper initialization conflicts before any transaction. The upgrade-authority and admin wallets may be different. New program keys default to local `~/.config/solana/polpal-restricted-usdc.json` and `polpal-prediction-credit.json` (not committed). Deployment upgrades Rugo Markets first, then deploys wrapper/adapter, then initializes through the pool admin.
 
 At the time of wiring, the available wallet was neither the lending upgrade authority nor pool admin, so no devnet deployment was attempted. Public authority addresses can be obtained using `solana program show` and the pool account; provide local keypair paths, never secret material in chat.
 
 ## Remaining production work
 
-Devnet deployment, independent audit, and production risk controls. Original collateral remains liquidatable through PolyLend; acquired positions are recovered at settlement but not yet included in pre-expiry liquidation. Correlation, resolution gaps, market manipulation and borrower-chosen slippage still matter. A wrapped token does not remove lender losses. Upgrade authority remains trusted.
+Devnet deployment, independent audit, and production risk controls. Original collateral remains liquidatable through Rugo Markets; acquired positions are recovered at settlement but not yet included in pre-expiry liquidation. Correlation, resolution gaps, market manipulation and borrower-chosen slippage still matter. A wrapped token does not remove lender losses. Upgrade authority remains trusted.
 
 Wrapper initialization is first-come-first-served per backing mint: initialize securely. Do not deposit directly from a normal wallet into the adapter-controlled wrapper: only adapter-owned position balances have an authorized redemption route. Only use the adapter instructions.

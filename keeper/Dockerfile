@@ -1,4 +1,4 @@
-# PolyLend keeper + Market Agent. Secrets come from the platform at runtime:
+# Rugo Markets keeper + Market Agent. Secrets come from the platform at runtime:
 #   KEEPER_SECRET_KEY (JSON byte array), COINGECKO_API_KEY, RPC_URL.
 # State (market registry, evidence, feed) lives in DATA_DIR: mount a volume there.
 FROM node:20-slim

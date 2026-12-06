@@ -6,7 +6,7 @@ use anchor_lang::solana_program::{
     program::invoke_signed,
 };
 use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
-use polylend::{
+use rugo::{
     pm_amm::{PmMarketView, PM_AMM_PROGRAM_ID},
     state::{ListedMarket, Pool},
 };
@@ -66,7 +66,7 @@ pub mod prediction_credit {
             closed: false,
             defaulted: false,
         });
-        // Pays for PolyLend loan creation and the wrapper's frozen balance account.
+        // Pays for Rugo Markets loan creation and the wrapper's frozen balance account.
         fund(
             &ctx.accounts.owner,
             &ctx.accounts.trader,
@@ -106,10 +106,10 @@ pub mod prediction_credit {
         )?;
         let key = a.position.key();
         let seeds: &[&[u8]] = &[b"trader", key.as_ref(), &[a.position.trader_bump]];
-        polylend::cpi::deposit_collateral(
+        rugo::cpi::deposit_collateral(
             CpiContext::new_with_signer(
                 a.lending_program.key(),
-                polylend::cpi::accounts::DepositCollateral {
+                rugo::cpi::accounts::DepositCollateral {
                     owner: a.trader.to_account_info(),
                     pool: a.pool.to_account_info(),
                     listed_market: a.listed_market.to_account_info(),
@@ -134,11 +134,11 @@ pub mod prediction_credit {
         require!(!a.position.settled, CreditError::PositionClosed);
         let key = a.position.key();
         let seeds: &[&[u8]] = &[b"trader", key.as_ref(), &[a.position.trader_bump]];
-        // PolyLend enforces collateral, LTV, oracle freshness, cutoff and debt ceiling.
-        polylend::cpi::borrow(
+        // Rugo Markets enforces collateral, LTV, oracle freshness, cutoff and debt ceiling.
+        rugo::cpi::borrow(
             CpiContext::new_with_signer(
                 a.lending_program.key(),
-                polylend::cpi::accounts::Borrow {
+                rugo::cpi::accounts::Borrow {
                     owner: a.trader.to_account_info(),
                     pool: a.pool.to_account_info(),
                     vault: a.lending_vault.to_account_info(),
@@ -249,9 +249,9 @@ pub mod prediction_credit {
         }
         let key = a.funds.position.key();
         let seeds: &[&[u8]] = &[b"trader", key.as_ref(), &[a.funds.position.trader_bump]];
-        polylend::cpi::settle_resolved_loan(CpiContext::new_with_signer(
+        rugo::cpi::settle_resolved_loan(CpiContext::new_with_signer(
             a.funds.lending_program.key(),
-            polylend::cpi::accounts::SettleResolvedLoan {
+            rugo::cpi::accounts::SettleResolvedLoan {
                 owner: a.funds.trader.to_account_info(),
                 pool: a.funds.pool.to_account_info(),
                 vault: a.funds.lending_vault.to_account_info(),
@@ -285,10 +285,10 @@ pub mod prediction_credit {
         require!(amount > 0, CreditError::ZeroAmount);
         let a = &ctx.accounts;
         require!(a.funds.owner.is_signer, CreditError::Unauthorized);
-        polylend::cpi::repay(
+        rugo::cpi::repay(
             CpiContext::new(
                 a.funds.lending_program.key(),
-                polylend::cpi::accounts::Repay {
+                rugo::cpi::accounts::Repay {
                     payer: a.funds.owner.to_account_info(),
                     pool: a.funds.pool.to_account_info(),
                     vault: a.funds.lending_vault.to_account_info(),
@@ -320,10 +320,10 @@ pub mod prediction_credit {
             } else {
                 &a.escrow_no
             };
-            polylend::cpi::withdraw_collateral(
+            rugo::cpi::withdraw_collateral(
                 CpiContext::new_with_signer(
                     a.funds.lending_program.key(),
-                    polylend::cpi::accounts::WithdrawCollateral {
+                    rugo::cpi::accounts::WithdrawCollateral {
                         owner: a.funds.trader.to_account_info(),
                         pool: a.funds.pool.to_account_info(),
                         listed_market: a.funds.listed_market.to_account_info(),
@@ -427,10 +427,10 @@ pub mod prediction_credit {
         let seeds: &[&[u8]] = &[b"trader", key.as_ref(), &[a.funds.position.trader_bump]];
         let mut consent = a.funds.trader.to_account_info();
         consent.is_signer = true;
-        polylend::cpi::write_off_bad_debt(
+        rugo::cpi::write_off_bad_debt(
             CpiContext::new_with_signer(
                 a.funds.lending_program.key(),
-                polylend::cpi::accounts::WriteOff {
+                rugo::cpi::accounts::WriteOff {
                     admin: a.admin.to_account_info(),
                     pool: a.funds.pool.to_account_info(),
                     listed_market: a.funds.listed_market.to_account_info(),
@@ -562,10 +562,10 @@ pub struct Deposit<'info> {
     pub pool: Box<Account<'info, Pool>>,
     #[account(has_one = pool, has_one = pm_market)]
     pub listed_market: Box<Account<'info, ListedMarket>>,
-    /// CHECK: pinned by ListedMarket; PolyLend validates owner/discriminator.
+    /// CHECK: pinned by ListedMarket; Rugo Markets validates owner/discriminator.
     pub pm_market: UncheckedAccount<'info>,
-    /// CHECK: canonical loan, initialized and validated by PolyLend CPI.
-    #[account(mut, seeds = [b"loan", listed_market.key().as_ref(), trader.key().as_ref(), &[position.side]], bump, seeds::program = polylend::ID)]
+    /// CHECK: canonical loan, initialized and validated by Rugo Markets CPI.
+    #[account(mut, seeds = [b"loan", listed_market.key().as_ref(), trader.key().as_ref(), &[position.side]], bump, seeds::program = rugo::ID)]
     pub loan: UncheckedAccount<'info>,
     #[account(mut)]
     pub collateral_vault: Box<Account<'info, TokenAccount>>,
@@ -575,7 +575,7 @@ pub struct Deposit<'info> {
     pub escrow_yes: Box<Account<'info, TokenAccount>>,
     #[account(mut, seeds = [b"no", position.key().as_ref()], bump, token::authority = trader)]
     pub escrow_no: Box<Account<'info, TokenAccount>>,
-    pub lending_program: Program<'info, polylend::program::Polylend>,
+    pub lending_program: Program<'info, rugo::program::Rugo>,
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
 }
@@ -605,8 +605,8 @@ pub struct CreditFunds<'info> {
     /// CHECK: pinned by listed market; validated in lending/trading handlers.
     #[account(mut)]
     pub pm_market: UncheckedAccount<'info>,
-    /// CHECK: canonical PolyLend loan, validated by CPI (and deserialized for repayment).
-    #[account(mut, seeds = [b"loan", listed_market.key().as_ref(), trader.key().as_ref(), &[position.side]], bump, seeds::program = polylend::ID)]
+    /// CHECK: canonical Rugo Markets loan, validated by CPI (and deserialized for repayment).
+    #[account(mut, seeds = [b"loan", listed_market.key().as_ref(), trader.key().as_ref(), &[position.side]], bump, seeds::program = rugo::ID)]
     pub loan: UncheckedAccount<'info>,
     #[account(mut, seeds = [b"backing", position.key().as_ref()], bump, token::mint = config.backing_mint, token::authority = trader)]
     pub escrow_backing: Box<Account<'info, TokenAccount>>,
@@ -621,16 +621,16 @@ pub struct CreditFunds<'info> {
     /// CHECK: canonical frozen credit balance; wrapper may initialize it during borrowing.
     #[account(mut, seeds = [b"balance", wrapper_config.key().as_ref(), trader.key().as_ref()], bump, seeds::program = restricted_usdc::ID)]
     pub credit_balance: UncheckedAccount<'info>,
-    pub lending_program: Program<'info, polylend::program::Polylend>,
+    pub lending_program: Program<'info, rugo::program::Rugo>,
     pub wrapper_program: Program<'info, RestrictedUsdc>,
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
 }
 
 impl<'info> CreditFunds<'info> {
-    fn load_loan(&self) -> Result<polylend::state::Loan> {
-        require_keys_eq!(*self.loan.owner, polylend::ID, CreditError::WrongAccount);
-        polylend::state::Loan::try_deserialize(&mut &self.loan.try_borrow_data()?[..])
+    fn load_loan(&self) -> Result<rugo::state::Loan> {
+        require_keys_eq!(*self.loan.owner, rugo::ID, CreditError::WrongAccount);
+        rugo::state::Loan::try_deserialize(&mut &self.loan.try_borrow_data()?[..])
     }
     fn credit_amount(&self) -> Result<u64> {
         token_balance(&self.credit_balance)
@@ -695,10 +695,10 @@ impl<'info> CreditFunds<'info> {
         let seeds: &[&[u8]] = &[b"trader", key.as_ref(), &[self.position.trader_bump]];
         self.escrow_backing.reload()?;
         let before = self.escrow_backing.amount;
-        polylend::cpi::repay(
+        rugo::cpi::repay(
             CpiContext::new_with_signer(
                 self.lending_program.key(),
-                polylend::cpi::accounts::Repay {
+                rugo::cpi::accounts::Repay {
                     payer: self.trader.to_account_info(),
                     pool: self.pool.to_account_info(),
                     vault: self.lending_vault.to_account_info(),

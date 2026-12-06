@@ -4,7 +4,7 @@ import { BN } from "@anchor-lang/core";
 import { ComputeBudgetProgram, Keypair, SystemProgram, Transaction, sendAndConfirmTransaction } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID, createTransferCheckedInstruction, getOrCreateAssociatedTokenAccount } from "@solana/spl-token";
 import { cfg, loadKeypair } from "../config";
-import { ata, faucet, lenderPda, makeCtx, poolPda, vaultPda } from "../polylend";
+import { ata, faucet, lenderPda, makeCtx, poolPda, vaultPda } from "../rugo";
 
 async function main() {
   const payer = loadKeypair(cfg.keeperKeypairPath);

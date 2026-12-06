@@ -1,7 +1,7 @@
 {
   "address": "5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj",
   "metadata": {
-    "name": "polylend",
+    "name": "rugo",
     "version": "0.1.0",
     "spec": "0.1.0",
     "description": "Lending against pm-AMM prediction-market positions on Solana"

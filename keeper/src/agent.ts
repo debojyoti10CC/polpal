@@ -19,7 +19,7 @@ import { getPriceRange, getSigma } from "./coingecko";
 import { cg, chain, computed, recordDecision } from "./decisions";
 import { riskTier, screenUniverse } from "./research";
 import { createAndListMarket } from "./market-factory";
-import { big, fmtUsdc, poolPda, sendIxs, tokenBalance, faucet, type Ctx } from "./polylend";
+import { big, fmtUsdc, poolPda, sendIxs, tokenBalance, faucet, type Ctx } from "./rugo";
 
 const MEMO_PROGRAM = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
 /** Resolution waits at most this long after end_ts for a CoinGecko data point. */
@@ -81,7 +81,7 @@ export async function resolveDue(ctx: Ctx, log: (...a: unknown[]) => void) {
       };
       const json = JSON.stringify(doc);
       const hash = createHash("sha256").update(json).digest("hex");
-      const memo = `polylend-agent resolve ${meta.pmMarket} ${side.toUpperCase()} sha256:${hash}`;
+      const memo = `rugo-agent resolve ${meta.pmMarket} ${side.toUpperCase()} sha256:${hash}`;
 
       const ixs: TransactionInstruction[] = [
         new TransactionInstruction({ programId: MEMO_PROGRAM, keys: [{ pubkey: ctx.payer.publicKey, isSigner: true, isWritable: false }], data: Buffer.from(memo) }),
@@ -143,7 +143,7 @@ export async function scout(ctx: Ctx, log: (...a: unknown[]) => void) {
     subject: screen.pick?.id ?? "universe",
     title: screen.pick ? `Screened ${screen.rows.length} assets, picked ${screen.pick.symbol}` : "Screened assets, nothing eligible",
     inputs: [
-      chain("Live markets", live.length, cfg.polylendProgramId.toBase58()),
+      chain("Live markets", live.length, cfg.rugoProgramId.toBase58()),
       computed("Target live markets", cfg.agentTargetLive, "AGENT_TARGET_LIVE"),
       computed("Eligible candidates", eligible, "not live, not a wrapped/staked/stable asset, volume and market cap above minimums"),
       ...(screen.evidence ? [cg("Category scanned", cfg.agentCategory, screen.evidence)] : []),
@@ -197,7 +197,7 @@ export async function scout(ctx: Ctx, log: (...a: unknown[]) => void) {
         computed("Opening fair YES", +(res.fair * 100).toFixed(2), "Φ((ln(S/K) − σ²T/2)/(σ√T))", "%"),
         computed("Seed liquidity", cfg.agentLiquidity, "AGENT_LIQUIDITY", "mUSDC"),
       ],
-      rule: "Strike at ~50% fair odds; pm-AMM pool seeded at the fair price; listed on PolyLend with the tier limits.",
+      rule: "Strike at ~50% fair odds; pm-AMM pool seeded at the fair price; listed on Rugo Markets with the tier limits.",
       outcome: `Created pm-AMM market ${meta.pmMarket} and listed it (tier ${tier.tier}).`,
       sig,
       data: { screen: screenDecision.id },

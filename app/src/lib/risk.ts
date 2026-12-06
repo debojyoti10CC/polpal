@@ -1,6 +1,6 @@
 // Copied from keeper/src/risk.ts: keep the two in sync (mirror of the on-chain risk math).
 /**
- * Off-chain mirror of the PolyLend program's risk math (programs/polylend).
+ * Off-chain mirror of the Rugo Markets program's risk math (programs/rugo).
  * Keep in sync with state.rs / lib.rs. All amounts are raw 6-decimal units.
  */
 export const BPS = 10_000n;

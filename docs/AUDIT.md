@@ -44,7 +44,7 @@ Only six TypeScript risk tests and two Rust math tests were located. No instruct
 
 | Area | Status | Evidence / gap |
 |---|---|---|
-| Pool deposit/withdraw, shares, rates, reserves | Implemented in source | `programs/polylend/src/lib.rs`, `state.rs`; full instruction tests missing |
+| Pool deposit/withdraw, shares, rates, reserves | Implemented in source | `programs/rugo/src/lib.rs`, `state.rs`; full instruction tests missing |
 | Market listing and pm-AMM validation | Implemented in source | `lib.rs`, `pm_amm.rs` |
 | Borrow, repay, collateral management | Implemented in source | `lib.rs`; browser transactions not tested |
 | Conservative YES/NO valuation, divergence, LTV ramp, cutoff | Implemented in source | `state.rs`; off-chain fail-open undermines guard |

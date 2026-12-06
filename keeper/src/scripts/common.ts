@@ -1,6 +1,6 @@
 import { BN } from "@anchor-lang/core";
 import { PublicKey } from "@solana/web3.js";
-import { Ctx, fmtUsdc, tokenBalance, faucet } from "../polylend";
+import { Ctx, fmtUsdc, tokenBalance, faucet } from "../rugo";
 import { cfg } from "../config";
 
 /** CLI flags: --key value or --flag. */

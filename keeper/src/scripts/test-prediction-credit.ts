@@ -5,8 +5,8 @@ import { AnchorProvider, BN, Program, Wallet } from "@anchor-lang/core";
 import { PmAmmClient, PROTOCOL_DAO } from "@pm-amm/sdk";
 import { AddressLookupTableProgram, ComputeBudgetProgram, Connection, Keypair, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction, type TransactionInstruction } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID, createMint, getOrCreateAssociatedTokenAccount, mintTo, getAccount, getMint, createTransferInstruction } from "@solana/spl-token";
-import idl from "../idl/polylend.json";
-import type { Polylend } from "../idl/polylend";
+import idl from "../idl/rugo.json";
+import type { Rugo } from "../idl/rugo";
 import { creditAddresses, creditAmount, creditFundsMetas, creditInstruction, creditMeta as m, creditPda, CREDIT_PROGRAM, WRAPPER_PROGRAM, LENDING_PROGRAM, PM_PROGRAM } from "../prediction-credit";
 import { minOutput, quoteSwap, marketState } from "../pm-amm-helpers";
 
@@ -15,7 +15,7 @@ const admin = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(proc
 const user = Keypair.generate();
 const attacker = Keypair.generate();
 const provider = new AnchorProvider(connection, new Wallet(admin), { commitment: "confirmed" });
-const lending = new Program<Polylend>(idl as Polylend, provider);
+const lending = new Program<Rugo>(idl as Rugo, provider);
 let lookup: PublicKey | undefined;
 async function send(ixs: TransactionInstruction[], signers: Keypair[] = [admin]) {
   const tables = lookup ? [(await connection.getAddressLookupTable(lookup)).value!] : [];

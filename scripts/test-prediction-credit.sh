@@ -15,7 +15,7 @@ for entry in \
     solana program dump --url devnet "$program" "$cache/$name.so"
   fi
 done
-for program in restricted-usdc polylend prediction-credit; do
+for program in restricted-usdc rugo prediction-credit; do
   cargo build-sbf --manifest-path "programs/$program/Cargo.toml"
 done
 ledger=$(mktemp -d "${TMPDIR:-/tmp}/polpal-credit-test.XXXXXX")
@@ -34,7 +34,7 @@ solana-test-validator --ledger "$ledger" --rpc-port 18999 --faucet-port 19900 \
   --gossip-port 18800 --dynamic-port-range 18801-18830 \
   --bpf-program BznMEgKBBsKRRcXkomFQXJ4kfHe7mYDQt9vdxWCW8kch target/deploy/restricted_usdc.so \
   --bpf-program BZFi63oBcx3tN9aSWWAVyF6zAYNC3XWxYtCaugeZ9uFc target/deploy/prediction_credit.so \
-  --bpf-program 5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj target/deploy/polylend.so \
+  --bpf-program 5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj target/deploy/rugo.so \
   --bpf-program GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y "$cache/pm-amm.so" \
   --bpf-program metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s "$cache/metadata.so" \
   > "$ledger/validator.log" 2>&1 &

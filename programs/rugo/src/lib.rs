@@ -1,4 +1,4 @@
-//! PolyLend — borrow USDC against pm-AMM prediction-market positions.
+//! Rugo Markets — borrow USDC against pm-AMM prediction-market positions.
 //!
 //! Flow: lenders deposit USDC into a pool. The admin lists pm-AMM markets with
 //! risk parameters. Borrowers lock YES or NO outcome tokens and borrow USDC up
@@ -21,7 +21,7 @@ use state::*;
 
 declare_id!("5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj");
 #[program]
-pub mod polylend {
+pub mod rugo {
     use super::*;
 
     // ------------------------------------------------------------ pool admin

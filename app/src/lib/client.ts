@@ -1,5 +1,5 @@
 /**
- * PolyLend + pm-AMM client for the browser: program handles, PDAs, the
+ * Rugo Markets + pm-AMM client for the browser: program handles, PDAs, the
  * transaction builders behind every action in the UI, and a sender that works
  * with any AppWallet.
  */
@@ -21,8 +21,8 @@ import {
 } from "@solana/spl-token";
 import { Buffer } from "buffer";
 import { config } from "./config";
-import idl from "./idl/polylend.json";
-import type { Polylend } from "./idl/polylend";
+import idl from "./idl/rugo.json";
+import type { Rugo } from "./idl/rugo";
 import { minOutput, quoteSwap } from "./pm-amm-helpers";
 import { SIDE_YES, type RiskParamsView } from "./risk";
 import type { AppWallet } from "./wallet";
@@ -35,13 +35,13 @@ const readOnlyWallet = {
   signAllTransactions: async <T,>(t: T[]) => t,
 };
 const provider = new AnchorProvider(connection, readOnlyWallet as any, { commitment: "confirmed" });
-export const program = new Program<Polylend>(idl as Polylend, provider);
+export const program = new Program<Rugo>(idl as Rugo, provider);
 export const pm = PmAmmClient.fromProvider(provider, config.pmAmmProgramId, config.usdcMint);
-export type PolylendProgram = typeof program;
+export type RugoProgram = typeof program;
 
 // ------------------------------------------------------------------ PDAs
 
-const pda = (seeds: (Buffer | Uint8Array)[]) => PublicKey.findProgramAddressSync(seeds, config.polylendProgramId)[0];
+const pda = (seeds: (Buffer | Uint8Array)[]) => PublicKey.findProgramAddressSync(seeds, config.rugoProgramId)[0];
 export const poolPda = () => pda([Buffer.from("pool"), config.usdcMint.toBuffer()]);
 export const listedMarketPda = (pool: PublicKey, pmMarket: PublicKey) =>
   pda([Buffer.from("market"), pool.toBuffer(), pmMarket.toBuffer()]);
@@ -356,10 +356,10 @@ export interface ActivityEvent {
 }
 
 const coder = new BorshCoder(idl as any);
-const parser = new EventParser(config.polylendProgramId, coder);
+const parser = new EventParser(config.rugoProgramId, coder);
 
 /**
- * Recent PolyLend events, newest first. `address` picks the history to read:
+ * Recent Rugo Markets events, newest first. `address` picks the history to read:
  * the pool vault sees only money movements (borrow, repay, liquidate, lend),
  * the program id also sees every oracle push. Transactions are fetched in small
  * batches because the public devnet RPC rate-limits bulk getTransactions.

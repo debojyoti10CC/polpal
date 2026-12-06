@@ -14,10 +14,10 @@ if [ ! -f "$KEY" ]; then
 fi
 
 echo "deployer: $(solana address -k "$KEY")"
-echo "program:  $(solana address -k "$SRC/target/deploy/polylend-keypair.json")"
+echo "program:  $(solana address -k "$SRC/target/deploy/rugo-keypair.json")"
 echo "balance:  $(solana balance -k "$KEY" --url devnet)"
-echo "program size: $(stat -c %s "$HOME/polylend/target/deploy/polylend.so") bytes"
-echo "rent for program data: $(solana rent "$(stat -c %s "$HOME/polylend/target/deploy/polylend.so")" --url devnet | head -1)"
+echo "program size: $(stat -c %s "$HOME/rugo/target/deploy/rugo.so") bytes"
+echo "rent for program data: $(solana rent "$(stat -c %s "$HOME/rugo/target/deploy/rugo.so")" --url devnet | head -1)"
 
 if [ "${1:-}" = "airdrop" ]; then
   solana airdrop 2 -k "$KEY" --url devnet || echo "airdrop refused (rate limited); use https://faucet.solana.com"

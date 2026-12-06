@@ -1,12 +1,12 @@
 [package]
-name = "polylend"
+name = "rugo"
 version = "0.1.0"
 description = "Lending against pm-AMM prediction-market positions on Solana"
 edition = "2021"
 
 [lib]
 crate-type = ["cdylib", "lib"]
-name = "polylend"
+name = "rugo"
 
 [features]
 default = []

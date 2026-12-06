@@ -1,6 +1,6 @@
 import { getOrCreateAssociatedTokenAccount } from "@solana/spl-token";
 import { cfg, loadKeypair } from "../config";
-import { makeCtx } from "../polylend";
+import { makeCtx } from "../rugo";
 import { startServer } from "../server";
 
 async function main() {

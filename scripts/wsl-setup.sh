@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time toolchain setup for building PolyLend inside WSL (Ubuntu 24.04).
+# One-time toolchain setup for building Rugo Markets inside WSL (Ubuntu 24.04).
 # Installs: build deps, Rust, Solana (Agave) CLI, AVM + Anchor CLI 1.0.x.
 set -euo pipefail
 

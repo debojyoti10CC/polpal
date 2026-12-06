@@ -1,5 +1,5 @@
 /**
- * Create the PolyLend USDC pool (admin = ADMIN_KEYPAIR, oracle = KEEPER_KEYPAIR)
+ * Create the Rugo Markets USDC pool (admin = ADMIN_KEYPAIR, oracle = KEEPER_KEYPAIR)
  * and seed it with lender liquidity.
  *
  *   npm run setup:pool -- --deposit 500
@@ -8,7 +8,7 @@ import { BN } from "@anchor-lang/core";
 import { SystemProgram } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { cfg, loadKeypair } from "../config";
-import { ata, fmtUsdc, lenderPda, makeCtx, poolPda, vaultPda } from "../polylend";
+import { ata, fmtUsdc, lenderPda, makeCtx, poolPda, vaultPda } from "../rugo";
 import { DEFAULT_RATES, args, ensureFunds } from "./common";
 
 async function main() {

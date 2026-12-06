@@ -1,4 +1,4 @@
-/** PolyLend + pm-AMM clients, PDAs and account helpers shared by keeper and scripts. */
+/** Rugo Markets + pm-AMM clients, PDAs and account helpers shared by keeper and scripts. */
 import { AnchorProvider, Program, Wallet } from "@anchor-lang/core";
 import { PmAmmClient, PROTOCOL_DAO } from "@pm-amm/sdk";
 import {
@@ -15,31 +15,31 @@ import {
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
 import { cfg } from "./config";
-import idl from "./idl/polylend.json";
-import type { Polylend } from "./idl/polylend";
+import idl from "./idl/rugo.json";
+import type { Rugo } from "./idl/rugo";
 import type { RiskParamsView } from "./risk";
 
-export type PolylendProgram = Program<Polylend>;
+export type RugoProgram = Program<Rugo>;
 
 export interface Ctx {
   connection: Connection;
   payer: Keypair;
   provider: AnchorProvider;
-  program: PolylendProgram;
+  program: RugoProgram;
   pm: PmAmmClient;
 }
 
 export function makeCtx(payer: Keypair): Ctx {
   const connection = new Connection(cfg.rpcUrl, "confirmed");
   const provider = new AnchorProvider(connection, new Wallet(payer), { commitment: "confirmed" });
-  const program = new Program<Polylend>(idl as Polylend, provider);
+  const program = new Program<Rugo>(idl as Rugo, provider);
   const pm = PmAmmClient.fromProvider(provider, cfg.pmAmmProgramId, cfg.usdcMint);
   return { connection, payer, provider, program, pm };
 }
 
 // ------------------------------------------------------------------ PDAs
 
-const pid = () => cfg.polylendProgramId;
+const pid = () => cfg.rugoProgramId;
 const pda = (seeds: (Buffer | Uint8Array)[]) => PublicKey.findProgramAddressSync(seeds, pid())[0];
 
 export const poolPda = (usdcMint = cfg.usdcMint) => pda([Buffer.from("pool"), usdcMint.toBuffer()]);

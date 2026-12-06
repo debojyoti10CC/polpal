@@ -27,7 +27,7 @@ export function creditAddresses(owner: PublicKey, m: MarketRef, side: number) {
   const trader = pda(CREDIT_PROGRAM, "trader", position);
   const wrapperConfig = pda(WRAPPER_PROGRAM, "config", config.usdcMint);
   return { pool, config: configPda, position, trader, authority: pda(CREDIT_PROGRAM, "authority", configPda),
-    loan: PublicKey.findProgramAddressSync([Buffer.from("loan"), m.listed.toBuffer(), trader.toBuffer(), Uint8Array.of(side)], config.polylendProgramId)[0],
+    loan: PublicKey.findProgramAddressSync([Buffer.from("loan"), m.listed.toBuffer(), trader.toBuffer(), Uint8Array.of(side)], config.rugoProgramId)[0],
     escrowBacking: pda(CREDIT_PROGRAM, "backing", position), escrowYes: pda(CREDIT_PROGRAM, "yes", position), escrowNo: pda(CREDIT_PROGRAM, "no", position),
     wrapperConfig, wrappedMint: pda(WRAPPER_PROGRAM, "mint", wrapperConfig), wrapperVault: pda(WRAPPER_PROGRAM, "vault", wrapperConfig), creditBalance: pda(WRAPPER_PROGRAM, "balance", wrapperConfig, trader),
   };
@@ -50,7 +50,7 @@ export async function readCredit(owner: PublicKey, m: MarketRef, side: number): 
 export type CreditAction = "open_position" | "deposit_collateral" | "borrow_credit" | "trade" | "repay_credit" | "repay_wallet" | "settle" | "withdraw" | "sweep_recovery";
 export async function creditIxs(owner: PublicKey, m: MarketRef, side: number, action: CreditAction, vault: PublicKey, args: { amount?: bigint; direction?: number; minimum?: bigint } = {}): Promise<TransactionInstruction[]> {
   const a = creditAddresses(owner, m, side);
-  const t = TOKEN_PROGRAM_ID, sys = SystemProgram.programId, lending = config.polylendProgramId;
+  const t = TOKEN_PROGRAM_ID, sys = SystemProgram.programId, lending = config.rugoProgramId;
   const cv = collateralVaultPda(m.listed, side === 1 ? m.pm.yesMint : m.pm.noMint);
   const funds = [meta(owner, true, true), meta(a.config), meta(a.position, true), meta(a.trader, true), meta(a.authority), meta(a.pool, true), meta(vault, true), meta(m.listed, true), meta(m.pmMarket, true), meta(a.loan, true), meta(a.escrowBacking, true), meta(a.wrapperConfig), meta(a.wrappedMint, true), meta(a.wrapperVault, true), meta(a.creditBalance, true), meta(lending), meta(WRAPPER_PROGRAM), meta(t), meta(sys)];
   let keys = funds;

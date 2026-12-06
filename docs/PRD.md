@@ -1,6 +1,6 @@
-# PolyLend — Product Requirements Document
+# Rugo Markets — Product Requirements Document
 
-**Working name:** PolyLend (lending) + PolyLend Market Agent (agent). Rename before submission if you like.
+**Working name:** Rugo Markets (lending) + Rugo Markets Market Agent (agent). Rename before submission if you like.
 **Status:** Draft v2 — 2 December 2026
 **Change from v1:** adds a CoinGecko-powered market agent and a CoinGecko fair-value guard on collateral. The project now targets two hackathons with one platform.
 
@@ -16,14 +16,14 @@ A Solana platform for price prediction markets on pm-AMM. An AI agent uses CoinG
 |---|---|---|
 | Deadline | Tue 8 Dec 2026, 4:00pm ET | 15 Dec 2026 (build window 1–15 Dec) |
 | Prizes | $50k main track (6 places) + pm-AMM bounty ($1k investment) | 1st $3,000 / 2nd $2,000 / 3rd $1,250 USDC + 1-year API plans; 4th–5th API plan only |
-| Headline | **PolyLend**: borrow against pm-AMM positions | **Market Agent**: autonomous creation, pricing and resolution of price markets |
+| Headline | **Rugo Markets**: borrow against pm-AMM positions | **Market Agent**: autonomous creation, pricing and resolution of price markets |
 | Judges ask | Could this be a real product people use? Works end to end? Why Solana? | Is it useful? Does CoinGecko data drive it? Does it act reliably on its own, grounded in data? Solana use? Runs from the README? |
 | CoinGecko role | Independent fair-value guard on collateral | Core of the product |
 | pm-AMM role | Collateral + liquidation venue | Venue where the agent creates and resolves markets |
 
 Rules to respect:
 - CoinGecko accepts only work built from 1 Dec 2026. All of this project started 2 Dec.
-- CoinGecko: one project per track. Enter the agent in AI Agents only. Do not enter PolyLend in the Trading track without written confirmation from organisers.
+- CoinGecko: one project per track. Enter the agent in AI Agents only. Do not enter Rugo Markets in the Trading track without written confirmation from organisers.
 - Confirm in the CoinGecko builders Telegram that the same platform may also be entered in the Solana hackathon.
 - Never commit API keys. Leaked keys or fabricated results disqualify a CoinGecko entry.
 - Show CoinGecko attribution wherever CoinGecko data appears (CoinGecko attribution guide).
@@ -61,10 +61,10 @@ An autonomous agent that:
 3. **Designs** the question: picks a strike K and expiry T so the fair price lands between 20% and 80%.
 4. **Creates** the market on pm-AMM with `initialPriceBps = P_fair`, and seeds liquidity within a spend cap.
 5. **Publishes** a market card (question, fair price, σ, data sources) to a Telegram channel / X and the web dashboard.
-6. **Monitors** fair value vs pool price during the market's life and publishes it for PolyLend.
+6. **Monitors** fair value vs pool price during the market's life and publishes it for Rugo Markets.
 7. **Resolves** at `end_ts` using the CoinGecko price, and writes a SHA-256 hash of the evidence JSON in a Solana memo in the same transaction as `resolve_market`.
 
-### 4.3 PolyLend (Solana hackathon headline)
+### 4.3 Rugo Markets (Solana hackathon headline)
 Lending pool and isolated loans against pm-AMM YES/NO tokens, with time-decayed LTV, forced close before expiry, and liquidation through pm-AMM. Collateral value uses `min(AMM price, CoinGecko fair price)`, and borrowing pauses when the two diverge.
 
 ## 5. Users
@@ -217,13 +217,13 @@ Resolution rule (published with every market): the resolution price is the CoinG
           evidence → memo hash             liquidate + swap (one tx)
                     │                             │
                     ▼                             ▼
-          pm-AMM program (existing) ◄─ read ── PolyLend program (Anchor 1.0)
+          pm-AMM program (existing) ◄─ read ── Rugo Markets program (Anchor 1.0)
                     ▲                             ▲
                     └──────── Web app (Vite + React, burner wallet) ┘
                               Telegram / X feed, dashboard
 ```
 
-- **PolyLend program:** `programs/polylend`. Accounts `Pool`, `ListedMarket`, `Loan`, `LenderPosition`. pm-AMM `Market` read by byte offset (verified against pm-AMM IDL).
+- **Rugo Markets program:** `programs/rugo`. Accounts `Pool`, `ListedMarket`, `Loan`, `LenderPosition`. pm-AMM `Market` read by byte offset (verified against pm-AMM IDL).
 - **Keeper and agent:** TypeScript (CommonJS, `tsx`), `@pm-amm/sdk`, `@anchor-lang/core`, `@solana/web3.js` v1, CoinGecko TypeScript SDK or REST. RPC via Helius (`RPC_URL`).
 - **Shared module:** `fairPrice(S, K, σ, T)`, `sigmaFromHistory(prices)`, evidence builder.
 - **Secrets:** `COINGECKO_API_KEY`, keypair paths in `.env` (git-ignored). `.env.example` committed.

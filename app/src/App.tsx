@@ -86,8 +86,8 @@ function Shell() {
         <footer className="foot">
           <span>
             Program{" "}
-            <a className="mono break" href={explorerAddr(config.polylendProgramId.toBase58())} target="_blank" rel="noreferrer">
-              {config.polylendProgramId.toBase58()}
+            <a className="mono break" href={explorerAddr(config.rugoProgramId.toBase58())} target="_blank" rel="noreferrer">
+              {config.rugoProgramId.toBase58()}
             </a>
           </span>
           <span>

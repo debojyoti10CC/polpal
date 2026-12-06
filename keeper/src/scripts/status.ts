@@ -2,7 +2,7 @@
 import { Keypair } from "@solana/web3.js";
 import { loadRegistry } from "../config";
 import { fetchMarkets, marketState } from "../pm-amm-helpers";
-import { big, fmtPct, fmtUsdc, makeCtx, paramsView, poolPda } from "../polylend";
+import { big, fmtPct, fmtUsdc, makeCtx, paramsView, poolPda } from "../rugo";
 import { loanHealth } from "../risk";
 
 async function main() {

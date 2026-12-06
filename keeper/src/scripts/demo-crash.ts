@@ -10,7 +10,7 @@
 import { PublicKey } from "@solana/web3.js";
 import { cfg, loadKeypair } from "../config";
 import { marketState, minOutput, quoteSwap } from "../pm-amm-helpers";
-import { makeCtx } from "../polylend";
+import { makeCtx } from "../rugo";
 import { args, ensureFunds } from "./common";
 
 async function main() {

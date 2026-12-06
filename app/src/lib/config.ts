@@ -1,11 +1,11 @@
 import { PublicKey } from "@solana/web3.js";
-import idl from "./idl/polylend.json";
+import idl from "./idl/rugo.json";
 
 /** Public, client-side configuration. Never put API keys here: everything in VITE_* ships to the browser. */
 export const config = {
   rpcUrl: import.meta.env.VITE_RPC_URL || "https://api.devnet.solana.com",
   cluster: "devnet" as const,
-  polylendProgramId: new PublicKey(idl.address),
+  rugoProgramId: new PublicKey(idl.address),
   pmAmmProgramId: new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"),
   usdcMint: new PublicKey(import.meta.env.VITE_USDC_MINT || "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ"),
   faucetUrl: "https://pm-amm-devnet.vercel.app/api/faucet",

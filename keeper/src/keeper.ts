@@ -1,5 +1,5 @@
 /**
- * PolyLend keeper.
+ * Rugo Markets keeper.
  *
  * Every tick:
  *   1. For each listed market: read the pm-AMM pool price (spot), compute the
@@ -34,7 +34,7 @@ import {
   sendIxs,
   swapAtaIxs,
   tokenBalance,
-} from "./polylend";
+} from "./rugo";
 import { SIDE_YES, liquidationPlan, loanHealth } from "./risk";
 
 const log = (...a: unknown[]) => console.log(new Date().toISOString().slice(11, 19), ...a);

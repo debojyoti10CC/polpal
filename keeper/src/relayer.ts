@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import { createTransferCheckedInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { cfg } from "./config";
-import type { Ctx } from "./polylend";
+import type { Ctx } from "./rugo";
 
 // Short-lived, server-built messages: never sign arbitrary client transactions.
 const pending = new Map<string, { message: Buffer; expires: number; wallet: string; cost: number }>();
@@ -24,8 +24,8 @@ export async function relay(ctx: Ctx, action: string, body: any) {
     if (Date.now() - (last.get(key) ?? 0) < 60_000) throw new Error("Retry after one minute");
     const input = Transaction.from(Buffer.from(body.transaction, "base64"));
     if (input.instructions.length > 16 || input.instructions.length === 0) throw new Error("Invalid instruction count");
-    const allowed = new Set([cfg.polylendProgramId.toBase58(), cfg.pmAmmProgramId.toBase58(), "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", "ComputeBudget111111111111111111111111111111"]);
-    if (!input.instructions.some(i => i.programId.equals(cfg.polylendProgramId) || i.programId.equals(cfg.pmAmmProgramId))) throw new Error("No supported app action");
+    const allowed = new Set([cfg.rugoProgramId.toBase58(), cfg.pmAmmProgramId.toBase58(), "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", "ComputeBudget111111111111111111111111111111"]);
+    if (!input.instructions.some(i => i.programId.equals(cfg.rugoProgramId) || i.programId.equals(cfg.pmAmmProgramId))) throw new Error("No supported app action");
     for (const ix of input.instructions) {
       if (!allowed.has(ix.programId.toBase58()) || ix.keys.some(k => k.pubkey.equals(ctx.payer.publicKey) || (k.isSigner && !k.pubkey.equals(wallet)))) throw new Error("Unsupported instruction or signer");
     }

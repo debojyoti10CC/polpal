@@ -49,7 +49,7 @@ export function ActivityPage() {
   const [loanMarket, setLoanMarket] = useState(new Map<string, string>());
   const names = new Map(markets.map((m) => [m.listed.toBase58(), m.name]));
 
-  const source = showOracle ? config.polylendProgramId : pool?.vault ?? null;
+  const source = showOracle ? config.rugoProgramId : pool?.vault ?? null;
   const load = useCallback(async () => {
     if (!source) return;
     setLoading(true);

@@ -2,7 +2,7 @@ import "dotenv/config";
 import fs from "fs";
 import path from "path";
 import { Keypair, PublicKey } from "@solana/web3.js";
-import idl from "./idl/polylend.json";
+import idl from "./idl/rugo.json";
 
 /**
  * Where the agent keeps state (market registry, evidence, public feed).
@@ -16,7 +16,7 @@ export const cfg = {
   adminKeypairPath: process.env.ADMIN_KEYPAIR || process.env.KEEPER_KEYPAIR || "./keeper-wallet.json",
   usdcMint: new PublicKey(process.env.USDC_MINT || "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ"),
   pmAmmProgramId: new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"),
-  polylendProgramId: new PublicKey(idl.address),
+  rugoProgramId: new PublicKey(idl.address),
   coingeckoApiKey: process.env.COINGECKO_API_KEY || "",
   coingeckoPlan: (process.env.COINGECKO_PLAN || "pro") as "pro" | "demo",
   intervalSecs: Number(process.env.KEEPER_INTERVAL_SECS || 20),

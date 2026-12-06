@@ -11,8 +11,8 @@ import { AnchorProvider, Program, Wallet } from "@anchor-lang/core";
 import { Connection, Keypair, PublicKey, SystemProgram, Transaction, sendAndConfirmTransaction } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { creditInstruction, creditMeta as m, creditPda, CREDIT_PROGRAM, WRAPPER_PROGRAM, LENDING_PROGRAM } from "../prediction-credit";
-import idl from "../idl/polylend.json";
-import type { Polylend } from "../idl/polylend";
+import idl from "../idl/rugo.json";
+import type { Rugo } from "../idl/rugo";
 
 const RPC = "https://api.devnet.solana.com";
 const backing = new PublicKey("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ");
@@ -27,7 +27,7 @@ async function main() {
   const wallet = load(keypath);
   const admin = load(option("--admin-keypair", keypath)!);
   const connection = new Connection(RPC, "confirmed");
-  const program = new Program<Polylend>(idl as Polylend, new AnchorProvider(connection, new Wallet(wallet), { commitment: "confirmed" }));
+  const program = new Program<Rugo>(idl as Rugo, new AnchorProvider(connection, new Wallet(wallet), { commitment: "confirmed" }));
   const pool = pda(LENDING_PROGRAM, "pool", backing);
   const poolState = await program.account.pool.fetch(pool);
   const balance = await connection.getBalance(wallet.publicKey);
@@ -40,7 +40,7 @@ async function main() {
   const creditKeyPath = option("--credit-keypair", resolve(homedir(), ".config/solana/polpal-prediction-credit.json"))!;
   assert.ok(load(wrapperKeyPath).publicKey.equals(WRAPPER_PROGRAM), "Wrapper program keypair mismatch");
   assert.ok(load(creditKeyPath).publicKey.equals(CREDIT_PROGRAM), "Credit program keypair mismatch");
-  const binaries = ["polylend", "restricted_usdc", "prediction_credit"].map(name => resolve(root, `target/deploy/${name}.so`));
+  const binaries = ["rugo", "restricted_usdc", "prediction_credit"].map(name => resolve(root, `target/deploy/${name}.so`));
   const required = (await Promise.all(binaries.map(file => connection.getMinimumBalanceForRentExemption(statSync(file).size + 45)))).reduce((a, b) => a + b, 0) + 300_000_000;
   console.log(`Conservative deployment budget: ${(required / 1e9).toFixed(3)} devnet SOL (includes buffers and initialization margin).`);
   assert.ok(balance >= required, "Insufficient devnet SOL for the conservative deployment budget. No deployment was attempted.");

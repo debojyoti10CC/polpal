@@ -9,7 +9,7 @@ import path from "path";
 import { LAMPORTS_PER_SOL, PublicKey, SystemProgram } from "@solana/web3.js";
 import { cfg } from "./config";
 import { relay } from "./relayer";
-import { sendIxs, type Ctx } from "./polylend";
+import { sendIxs, type Ctx } from "./rugo";
 
 // --------------------------------------------------------------- gas drip
 

@@ -13,12 +13,12 @@ cpi = ["no-entrypoint"]
 no-entrypoint = []
 no-idl = []
 no-log-ix-name = []
-idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build", "polylend/idl-build", "restricted-usdc/idl-build"]
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build", "rugo/idl-build", "restricted-usdc/idl-build"]
 
 [dependencies]
 anchor-lang = { version = "1.0", features = ["init-if-needed"] }
 anchor-spl = { version = "1.0", features = ["token"] }
-polylend = { path = "../polylend", features = ["cpi"] }
+rugo = { path = "../rugo", features = ["cpi"] }
 restricted-usdc = { path = "../restricted-usdc", features = ["cpi"] }
 
 [lints.rust]

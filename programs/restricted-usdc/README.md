@@ -1,13 +1,13 @@
 # Restricted USDC wrapper — local prototype
 
-Separate from PolyLend; existing loans and pools are unchanged.
+Separate from Rugo Markets; existing loans and pools are unchanged.
 
 - `initialize`: creates one configuration, backing vault, and wrapped mint per backing mint. The initializer becomes the redemption approver. Wrapped decimals match the backing mint.
 - `deposit(amount)`: transfers backing into the PDA vault, mints exactly the same raw amount, and freezes the user's canonical wrapped token account atomically.
 - `redeem(amount)`: requires both the token owner and configured protocol authority. Thaws, burns, re-freezes, and returns backing atomically.
 - No public thaw, arbitrary mint, backing withdrawal, or wrapped-token transfer instruction exists. Ordinary SPL transfers fail because funded accounts are frozen.
 
-The protocol authority is trusted to approve redemption correctly. This is not yet debt-aware: it does not check PolyLend loans. Do not approve borrower cash-outs without adding loan-policy checks. An initialization is first-come-first-served per backing mint; a production deployment must secure initialization. Program upgrade authority remains a trust assumption.
+The protocol authority is trusted to approve redemption correctly. This is not yet debt-aware: it does not check Rugo Markets loans. Do not approve borrower cash-outs without adding loan-policy checks. An initialization is first-come-first-served per backing mint; a production deployment must secure initialization. Program upgrade authority remains a trust assumption.
 
 This wrapper cannot be traded directly on existing pm-AMM markets: those use the backing mint. A future loan/trading adapter must spend backing under controlled instructions and escrow purchased positions. No lending or trading integration is included here.
 

@@ -1,5 +1,5 @@
 /**
- * Create a CoinGecko-priced market on pm-AMM and list it on PolyLend (manual agent run).
+ * Create a CoinGecko-priced market on pm-AMM and list it on Rugo Markets (manual agent run).
  *
  *   npm run create:market -- --coin solana [--symbol SOL] --hours 6 [--strike 250] [--liquidity 200] [--ceiling 300]
  *
@@ -7,7 +7,7 @@
  */
 import { cfg, loadKeypair } from "../config";
 import { createAndListMarket } from "../market-factory";
-import { makeCtx } from "../polylend";
+import { makeCtx } from "../rugo";
 import { args, ensureFunds } from "./common";
 
 async function main() {
