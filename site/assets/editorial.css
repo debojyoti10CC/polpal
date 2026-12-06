@@ -1,0 +1,85 @@
+/* Editorial layer for the middle of the landing page: serif headings and pixel bands. */
+:root {
+  --serif: "Instrument Serif", "Times New Roman", Georgia, serif;
+  --paper: #ececec;
+  --paper-ink: #0b0c0f;
+}
+
+/* Serif only where the page turns light, and on the closing line. */
+.section.paper h2,
+.cta h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+}
+.section.paper h2 {
+  font-size: clamp(36px, 4.4vw, 56px);
+  max-width: 26ch;
+}
+.section.paper h2 .dim {
+  font-style: italic;
+}
+.cta h2 {
+  font-size: clamp(40px, 5.2vw, 72px);
+  max-width: 13ch;
+}
+/* Hard-edged glyphs so the type sits with the pixel bands. */
+.section h2.crisp {
+  filter: url(#crisp);
+}
+
+/* Full-bleed pixel band. */
+.pixel-band {
+  position: relative;
+  height: 130px;
+  overflow: hidden;
+  line-height: 0;
+}
+.pixel-band canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* Light "paper" section between two bands. */
+.section.paper {
+  color: var(--paper-ink);
+  background: var(--paper);
+  box-shadow: 0 0 0 100vmax var(--paper);
+  clip-path: inset(0 -100vmax);
+  border-color: #d2d2d2;
+  --line: #d2d2d2;
+  --muted: #5d6270;
+  --faint: #8a8f99;
+}
+.section.paper::before,
+.section.paper::after {
+  display: none;
+}
+.section.paper .addresses {
+  border-color: #d2d2d2;
+}
+.section.paper .addresses div {
+  background: #f6f6f6;
+  border-color: #d2d2d2;
+}
+.section.paper .addresses dd {
+  color: var(--paper-ink);
+}
+.section.paper .serif-lede {
+  margin-top: 18px;
+  max-width: 52ch;
+  color: #3d424d;
+  font-size: 15px;
+}
+/* The band right after a paper section replaces the rule above the next one. */
+.pixel-band + .section::before,
+.pixel-band + .section::after {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .pixel-band {
+    height: 90px;
+  }
+}

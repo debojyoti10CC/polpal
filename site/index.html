@@ -7,11 +7,16 @@
 <meta name="description" content="Rugo Markets: borrow USDC against pm-AMM prediction-market positions on Solana. Markets are created, priced and resolved by an agent using CoinGecko data.">
 <link rel="stylesheet" href="rugo.css">
 <link rel="stylesheet" href="assets/menu.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="assets/editorial.css">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="assets/favicon-64.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="crisp"><feComponentTransfer><feFuncA type="discrete" tableValues="0 1"/></feComponentTransfer></filter></svg>
 <a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-header">
@@ -207,10 +212,13 @@
     </div>
   </section>
 
+  <div class="pixel-band" data-from="#07080a" data-to="#ececec" data-speck="#07080a" aria-hidden="true"></div>
+
   <!-- DEVNET -->
-  <section class="section frame" id="devnet" aria-labelledby="devnet-title">
+  <section class="section frame paper" id="devnet" aria-labelledby="devnet-title">
     <p class="eyebrow"><i class="sq"></i>Live on devnet</p>
-    <h2 id="devnet-title">Verified end to end. <span class="dim">Borrow, crash, liquidate.</span></h2>
+    <h2 class="crisp" id="devnet-title">Verified end to end. <span class="dim">Borrow, crash, liquidate.</span></h2>
+    <p class="serif-lede">Every program is deployed on Solana devnet. Paste any address into Solana Explorer and follow the transactions yourself.</p>
     <dl class="addresses">
       <div><dt>Rugo Markets program</dt><dd>5ek6w3HW8GXdMcdnWS6R8FtEZVHGvHb6gj5mMRqvuJcj</dd></div>
       <div><dt>Circle devnet USDC pool</dt><dd>6rRD4mFX1CGDTPb2xidhXyRr8cYHb3G5nYB8c3dUUF2t</dd></div>
@@ -221,9 +229,11 @@
     </dl>
   </section>
 
+  <div class="pixel-band" data-from="#ececec" data-to="#07080a" data-speck="#f2f4f8" aria-hidden="true"></div>
+
   <!-- CTA -->
   <section class="section frame cta">
-    <h2>Keep your view. Use your capital.</h2>
+    <h2 class="crisp">Keep your view. Use your capital.</h2>
     <div class="hero-actions">
       <a class="btn btn-primary" data-app="" href="https://app-rugo.djyo.tech">Launch app <span aria-hidden="true">→</span></a>
       <a class="btn btn-ghost" href="#agent">See the agent</a>
@@ -248,6 +258,7 @@
 
 <script src="assets/links.js"></script>
 <script src="assets/menu.js"></script>
+<script src="assets/pixels.js"></script>
 <script type="module">
 import { mountDither } from './dither.js';
 const ditherEl = document.getElementById('hero-dither');
