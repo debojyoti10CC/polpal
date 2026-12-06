@@ -8,6 +8,11 @@
 #   wsl -d Ubuntu-24.04 -- bash scripts/wsl-deploy.sh prediction_credit
 set -euo pipefail
 export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
+# Devnet needs an Agave 4.x CLI to deploy SBPF v3 binaries; use it when installed
+# even if the active release (used by anchor build) is older.
+AGAVE4=$(ls -d "$HOME"/.local/share/solana/install/releases/4.*/solana-release/bin 2>/dev/null | sort -V | tail -1 || true)
+[ -n "$AGAVE4" ] && export PATH="$AGAVE4:$PATH"
+solana --version
 
 KEY="$HOME/.config/solana/polylend-devnet.json"
 DIR="$HOME/rugo/target/deploy"

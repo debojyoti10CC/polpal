@@ -42,7 +42,9 @@ function CreditPanel({ m, side }: { m: MarketView; side: number }) {
     return () => { active = false; clearInterval(timer); };
   }, [wallet, m, side]);
   if (!wallet) return <p className="small muted">Connect a wallet to borrow restricted prediction-market credit.</p>;
-  if (error) return <div className="notice error" role="alert">Could not load restricted credit: {error}<Button onClick={() => void reload().catch(e => setError(explainError(e)))}>Retry</Button></div>;
+  // A transient RPC error (e.g. a 429) keeps the last good state on screen; only
+  // a failure before anything loaded blocks the panel.
+  if (error && !state) return <div className="notice error" role="alert">Could not load restricted credit: {error}<Button onClick={() => void reload().catch(e => setError(explainError(e)))}>Retry</Button></div>;
   if (!state) return <p className="small muted" role="status">Checking restricted-credit contracts…</p>;
   if (!state.ready) return <div className="notice" role="status">Restricted credit is not initialized on devnet yet. New borrowing is disabled. Existing loans remain available under “Legacy repay”.</div>;
   if (state.closed) return <div className="notice">{state.defaulted ? "This position defaulted. Remaining lender losses were recorded; it cannot borrow or withdraw again." : "Position closed. Its collateral, available profits and escrow rent were returned to your wallet."}</div>;

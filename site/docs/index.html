@@ -75,14 +75,22 @@
           </li>
           <li><strong>Pick a market.</strong> On <em>Markets</em>, open any live market. The chart shows pool price against the CoinGecko fair value.</li>
           <li><strong>Buy YES or NO.</strong> On the <em>Trade</em> tab, pick a side and an amount, then buy.</li>
-          <li><strong>Borrow.</strong> On the <em>Borrow</em> tab, lock your tokens and borrow mUSDC. The health bar shows how far you are from liquidation.</li>
-          <li><strong>Watch the agent.</strong> <em>Portfolio</em> shows your loan with the agent's guardian card. <em>Agent</em> shows every decision with its CoinGecko inputs.</li>
-          <li><strong>Repay.</strong> On the <em>Repay</em> tab, repay and unlock your tokens.</li>
+          <li><strong>Open a credit position.</strong> On the <em>Credit</em> tab, click <em>Open restricted position</em> (about 0.025 devnet SOL of account rent).</li>
+          <li><strong>Lock collateral.</strong> Enter an amount and click <em>Lock YES</em> (or <em>Lock NO</em>). <em>Borrowing room</em> shows how much you can borrow.</li>
+          <li><strong>Borrow.</strong> Enter an amount within the room and click <em>Borrow credit</em>. The credit stays inside this market.</li>
+          <li><strong>Trade with credit.</strong> Pick <em>Buy YES with credit</em> or <em>Buy NO with credit</em> and click <em>Trade in escrow</em>. The tokens land in your position's escrow.</li>
+          <li><strong>Watch the agent.</strong> <em>Agent</em> shows every decision with its CoinGecko inputs and the guardian view of open loans.</li>
+          <li><strong>Repay and close.</strong> Click <em>Repay all from wallet</em>, then <em>Close &amp; withdraw</em>. Your collateral and the escrowed tokens return to your wallet.</li>
         </ol>
         <div class="note">
-          If <em>Borrow</em> says the divergence guard is on, the pool price and CoinGecko fair value disagree by more than
-          the limit. That is the protection working. Pick another market, or trade the pool toward fair value.
+          If <em>Borrow credit</em> is disabled, the market may have its divergence guard on: the pool price and CoinGecko
+          fair value disagree by more than the limit. That is the protection working. Pick a market whose pool price is
+          close to its fair value.
         </div>
+        <p>
+          Loans opened before restricted credit (direct mUSDC loans) are still listed under <em>Legacy repay</em>, where
+          you can repay them and unlock collateral.
+        </p>
 
         <h2 id="borrow">Borrowing</h2>
         <ul>

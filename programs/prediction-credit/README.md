@@ -2,7 +2,7 @@
 
 Program: `Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN`
 
-**Unaudited prototype. Not deployed to devnet/mainnet. No real funds.** The frontend's market Credit tab now uses this adapter for opening positions, collateral, borrowing, escrow trading, repayment, settlement and withdrawal. Legacy loans retain a separate repayment tab. The Credit tab stays disabled until the adapter is initialized on-chain; it does not silently fall back to unrestricted borrowing. Portfolio lists restricted balances separately from legacy loans.
+**Unaudited prototype. Deployed on devnet only. No real funds.** The frontend's market Credit tab now uses this adapter for opening positions, collateral, borrowing, escrow trading, repayment, settlement and withdrawal. Legacy loans retain a separate repayment tab. The Credit tab stays disabled until the adapter is initialized on-chain; it does not silently fall back to unrestricted borrowing. Portfolio lists restricted balances separately from legacy loans.
 
 ## Flow
 
@@ -64,7 +64,7 @@ npx tsx src/scripts/deploy-restricted-credit.ts \
 
 Preflight checks the actual existing lending upgrade authority, actual pool admin, program keypair addresses, funding, and wrapper initialization conflicts before any transaction. The upgrade-authority and admin wallets may be different. New program keys default to local `~/.config/solana/polpal-restricted-usdc.json` and `polpal-prediction-credit.json` (not committed). Deployment upgrades Rugo Markets first, then deploys wrapper/adapter, then initializes through the pool admin.
 
-At the time of wiring, the available wallet was neither the lending upgrade authority nor pool admin, so no devnet deployment was attempted. Public authority addresses can be obtained using `solana program show` and the pool account; provide local keypair paths, never secret material in chat.
+Deployed and initialized on devnet on 6 Dec 2026 (upgrade authority `HgS3VUcE42A7NQRT2nN4gLrubEgkSsL5TT9Q3jzRUCjw`, pool admin = keeper wallet). The programs were deployed with `scripts/wsl-deploy.sh all`, then initialized with `deploy-restricted-credit.ts --init-only --execute`.
 
 ## Remaining production work
 

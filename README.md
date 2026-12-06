@@ -8,11 +8,19 @@ Borrow USDC against prediction-market positions on Solana. The on-chain lending 
 
 See `docs/PRD.md` for the full design.
 
-### Restricted-credit upgrade (not deployed yet)
+## Live
 
-The market **Credit** tab and restricted portfolio view are wired to the new collateral → restricted credit → escrow trade → repayment → settlement/withdrawal loop. Existing loans remain under **Legacy repay**. New credit stays disabled until the devnet adapter is deployed and initialized; mUSDC is unchanged. Local full-loop integration tests and connected-browser smoke checks passed.
+| What | URL |
+|---|---|
+| Landing, docs, whitepaper | https://rugo.djyo.tech |
+| Markets app | https://app-rugo.djyo.tech |
+| Agent API (feed, evidence, health, gas drip) | https://api-rugo.djyo.tech |
 
-Deployment requires the existing Rugo Markets upgrade-authority wallet and pool-admin wallet, which are not available in this checkout. See [`programs/prediction-credit/README.md`](programs/prediction-credit/README.md) for safety limits, tests, and the guarded deployment command.
+The site and the app are static Cloudflare Workers (`site/wrangler.jsonc`, `app/wrangler.jsonc`). The agent API is the keeper on a host machine, exposed through a Cloudflare Tunnel (`keeper/run-keeper.ps1`, `keeper/run-tunnel.ps1`). The devnet demo steps are on the docs page.
+
+### Restricted credit
+
+The market **Credit** tab runs the full loop on devnet: open position, lock collateral, borrow restricted credit, trade YES/NO inside escrow, repay, close and withdraw. Existing direct loans remain under **Legacy repay**. See [`programs/prediction-credit/README.md`](programs/prediction-credit/README.md) for the design and safety limits.
 
 ## Live on devnet
 
@@ -22,6 +30,8 @@ Deployment requires the existing Rugo Markets upgrade-authority wallet and pool-
 | USDC pool | `Akpwy6e4Vz8Z2f5AV1BhnkczbKAiYe5o32jusHiMyV5D` |
 | pm-AMM program | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` |
 | mUSDC mint | `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ` |
+| Prediction credit adapter | `Cqoqz9VJ3AxKQDw83Tz2xNHZfWvvrxbb27j9M7KbiABN` |
+| Restricted USDC wrapper | `EnF4LMkStK1uZ4FqLzDKKFY1TmCbRBb6cR9c3SVFHhBB` |
 | First market (SOL > $71.23, 4 Dec 04:05 UTC) | pm-AMM `GRqzwYJzJVv871dmY8x8E1zQY3Wv214m3SWeh7vqay9Q` |
 
 The full loop has been verified on devnet: borrow, then a price crash, then a keeper liquidation that sells the seized tokens in the same transaction.
