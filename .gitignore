@@ -23,3 +23,5 @@ whitepaper/build/
 
 # Wrangler local cache
 .wrangler/
+.DS_Store
+Thumbs.db
