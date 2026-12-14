@@ -25,3 +25,5 @@ whitepaper/build/
 .wrangler/
 .DS_Store
 Thumbs.db
+.env.local
+.vscode/
